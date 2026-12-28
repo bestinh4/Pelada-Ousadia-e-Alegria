@@ -5,9 +5,10 @@ import { MAIN_LOGO_URL } from '../constants.tsx';
 
 interface LoginProps {
   onDirectLogin?: (user: any) => void;
+  activeSeason?: number;
 }
 
-const Login: React.FC<LoginProps> = ({ onDirectLogin }) => {
+const Login: React.FC<LoginProps> = ({ onDirectLogin, activeSeason = 2026 }) => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const logoUrl = MAIN_LOGO_URL;
@@ -53,7 +54,7 @@ const Login: React.FC<LoginProps> = ({ onDirectLogin }) => {
           <div className="flex items-center justify-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-primary-container animate-ping"></span>
             <span className="font-label-md text-label-md text-primary-container uppercase tracking-wider font-semibold">
-              TEMPORADA 2026
+              TEMPORADA {activeSeason}
             </span>
           </div>
           <h1 className="font-headline-lg-mobile text-headline-lg-mobile text-navy-deep uppercase tracking-wide">

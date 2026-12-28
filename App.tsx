@@ -122,8 +122,10 @@ const App: React.FC = () => {
   const lastNotificationId = useRef<string | null>(null);
 
   const [christmasThemeMode, setChristmasThemeMode] = useState<'auto' | 'enabled' | 'disabled'>('auto');
+  const [activeSeason, setActiveSeason] = useState<number>(2026);
+  const [archivedSeasons, setArchivedSeasons] = useState<number[]>([]);
 
-  // Listener para status global de Manutenção e Tema Natalino
+  // Listener para status global de Manutenção, Tema Natalino e Temporada Ativa
   useEffect(() => {
     const unsub = onSnapshot(doc(db, "settings", "system"), (snap) => {
       if (snap.exists()) {
@@ -134,9 +136,25 @@ const App: React.FC = () => {
         } else {
           setChristmasThemeMode('auto');
         }
+        if (typeof d?.activeSeason === 'number' && Number.isInteger(d.activeSeason) && d.activeSeason >= 2026) {
+          setActiveSeason(d.activeSeason);
+        } else {
+          setActiveSeason(2026);
+        }
+        if (Array.isArray(d?.archivedSeasons)) {
+          setArchivedSeasons(
+            d.archivedSeasons
+              .filter((y: any) => typeof y === 'number' && Number.isInteger(y))
+              .sort((a: number, b: number) => b - a)
+          );
+        } else {
+          setArchivedSeasons([]);
+        }
       } else {
         setIsMaintenance(false);
         setChristmasThemeMode('auto');
+        setActiveSeason(2026);
+        setArchivedSeasons([]);
       }
     }, () => {
       setIsMaintenance(false);
@@ -540,6 +558,7 @@ const App: React.FC = () => {
           </div>
         )}
         <MaintenanceScreen 
+          activeSeason={activeSeason}
           onCheckAgain={() => {
             if (adminPreviewMaintenance) {
               setAdminPreviewMaintenance(false);
@@ -617,7 +636,7 @@ const App: React.FC = () => {
               >
                 <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/10 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-[0.2em]">
                   <span>⚽</span>
-                  <span>Arena Oficial • Temporada 2026</span>
+                  <span>Arena Oficial • Temporada {activeSeason}</span>
                 </div>
                 <h1 className="font-headline-lg text-3xl sm:text-4xl font-black tracking-wider uppercase drop-shadow oa-text-sheen">
                   OUSADIA & ALEGRIA
@@ -693,7 +712,7 @@ const App: React.FC = () => {
             exit="exit"
             className="h-full"
           >
-            {!user && <Login onDirectLogin={handleDirectLogin} />}
+            {!user && <Login onDirectLogin={handleDirectLogin} activeSeason={activeSeason} />}
             {user && activePage === Page.Onboarding && <Onboarding user={user} onComplete={() => setCurrentPage(Page.Dashboard)} />}
             {user && activePage === Page.Dashboard && (
               <Dashboard 
@@ -704,10 +723,20 @@ const App: React.FC = () => {
                 onPageChange={setCurrentPage} 
                 isChristmasThemeActive={isChristmasThemeActive}
                 christmasThemeMode={christmasThemeMode}
+                activeSeason={activeSeason}
+                archivedSeasons={archivedSeasons}
               />
             )}
             {user && activePage === Page.PlayerList && <PlayerList players={players} currentUser={user} match={currentMatch} onPageChange={setCurrentPage} />}
-            {user && activePage === Page.Ranking && <Ranking players={players} currentUser={user} onPageChange={setCurrentPage} />}
+            {user && activePage === Page.Ranking && (
+              <Ranking 
+                players={players} 
+                currentUser={user} 
+                onPageChange={setCurrentPage}
+                activeSeason={activeSeason}
+                archivedSeasons={archivedSeasons}
+              />
+            )}
             {user && activePage === Page.Finance && <Finance players={players} currentUser={user} match={currentMatch} onPageChange={setCurrentPage} />}
             {user && activePage === Page.CreateMatch && <CreateMatch user={user} onPageChange={setCurrentPage} />}
             {user && (activePage === Page.TeamBalancing || activePage === Page.ArenaPanel) && (
@@ -718,9 +747,12 @@ const App: React.FC = () => {
                 player={currentPlayer || { id: user.uid, name: user.displayName || (isMaster ? 'Diogo' : 'Atleta'), email: user.email || '', photoUrl: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'Atleta')}&background=0051a2&color=fff`, goals: 0, assists: 0, position: isMaster ? 'Zagueiro' : 'Zagueiro', status: 'pendente', role: effectiveRole, playerType: 'avulso' } as Player} 
                 currentUser={user}
                 currentUserEmail={user?.email} 
+                players={players}
                 isMaintenance={isMaintenance}
                 christmasThemeMode={christmasThemeMode}
                 isChristmasThemeActive={isChristmasThemeActive}
+                activeSeason={activeSeason}
+                archivedSeasons={archivedSeasons}
                 onPageChange={setCurrentPage} 
                 onLogout={handleLogout}
                 onPreviewMaintenance={() => setAdminPreviewMaintenance(true)}

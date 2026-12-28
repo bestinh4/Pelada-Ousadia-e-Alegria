@@ -13,6 +13,7 @@ import { PWAInstallButton } from '../components/PWAInstallButton.tsx';
 import { CoverTeamSection } from '../components/CoverTeamSection.tsx';
 import { SantaHat } from '../components/SantaHat.tsx';
 import { LiveMiniPitch } from '../components/LiveMiniPitch.tsx';
+import { SeasonArchiveModal } from '../components/SeasonArchiveModal.tsx';
 
 interface DashboardProps {
   match: Match | null;
@@ -22,6 +23,8 @@ interface DashboardProps {
   onPageChange: (page: Page) => void;
   isChristmasThemeActive?: boolean;
   christmasThemeMode?: 'auto' | 'enabled' | 'disabled';
+  activeSeason?: number;
+  archivedSeasons?: number[];
 }
 
 const Dashboard: React.FC<DashboardProps> = ({ 
@@ -31,7 +34,9 @@ const Dashboard: React.FC<DashboardProps> = ({
   currentUserRole, 
   onPageChange,
   isChristmasThemeActive = false,
-  christmasThemeMode = 'auto'
+  christmasThemeMode = 'auto',
+  activeSeason = 2026,
+  archivedSeasons = []
 }) => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [prices, setPrices] = useState(() => {
@@ -58,6 +63,12 @@ const Dashboard: React.FC<DashboardProps> = ({
     time: '20:00',
     location: 'Granja Cantinho do Céu'
   });
+  const [pendingSeasonRollover, setPendingSeasonRollover] = useState<{
+    date: string;
+    time: string;
+    location: string;
+    targetYear: number;
+  } | null>(null);
   const [isSendingPendingPush, setIsSendingPendingPush] = useState(false);
   const [lastAutoEveSentAt, setLastAutoEveSentAt] = useState<string | null>(null);
   const [isAddingManual, setIsAddingManual] = useState(false);
@@ -432,6 +443,102 @@ const Dashboard: React.FC<DashboardProps> = ({
     setIsOpenPeladaModal(true);
   };
 
+  // Executa a criação/atualização real da pelada (normal ou imediatamente após virada de temporada)
+  const executeSavePelada = async (
+    cleanDate: string,
+    cleanTime: string,
+    cleanLocation: string,
+    mode: 'new_list' | 'edit_date',
+    overrideMatchId: string | null | undefined,
+    isSeasonRollover: boolean
+  ) => {
+    const now = new Date().toISOString();
+    const matchPayload = {
+      location: cleanLocation,
+      date: cleanDate,
+      time: cleanTime,
+      type: 'Mini-Campo',
+      price: prices.avulso || 40,
+      fieldSlots: 30,
+      gkSlots: 4,
+      createdAt: now
+    };
+
+    const targetMatchId = overrideMatchId === undefined ? match?.id : overrideMatchId;
+    if (targetMatchId) {
+      await updateDoc(doc(db, "matches", targetMatchId), matchPayload);
+    } else {
+      await addDoc(collection(db, "matches"), {
+        ...matchPayload,
+        confirmedPlayers: 0
+      });
+    }
+
+    const formattedDateBr = new Date(cleanDate + 'T12:00:00').toLocaleDateString('pt-BR', {
+      weekday: 'long',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+
+    if (mode === 'new_list') {
+      // REGRA OFICIAL DA PELADA:
+      // Assim que o ADM liberar a nova pelada, TODO MENSALISTA tem de estar CONFIRMADO (status 'presente') com presença garantida!
+      // Os atletas avulsos ficam com status 'pendente' aguardando confirmação individual na lista.
+      const promises = players.map(async (p) => {
+        const isMensal = p.playerType === 'mensalista';
+        // Se for virada de temporada, zera status de pagamento para a nova temporada (não reaproveita pagamento do ano anterior)
+        const isAlreadyPaidForNewPelada =
+          !isSeasonRollover &&
+          p.paymentStatus === 'pago' &&
+          (p.paidMatchDate === cleanDate ||
+            (p.lastPaymentAt && (Date.now() - new Date(p.lastPaymentAt).getTime() < 36 * 60 * 60 * 1000)));
+
+        return updateDoc(doc(db, "players", p.id), {
+          status: isMensal ? 'presente' : 'pendente',
+          confirmedAt: isMensal ? now : null,
+          courtCheckIn: false,
+          paymentStatus: isMensal
+            ? (isSeasonRollover ? 'pendente' : (p.paymentStatus || 'pendente'))
+            : isAlreadyPaidForNewPelada
+              ? 'pago'
+              : 'pendente'
+        });
+      });
+
+      await Promise.all(promises);
+
+      // Garantir que nenhuma sessão antiga de times fique presa como ativa
+      await deleteDoc(doc(db, "sessions", "current")).catch(() => {});
+      localStorage.removeItem('oa_real_session_cache');
+
+      // Disparar notificação oficial com a nova data e apito inicial
+      try {
+        playWhistleSound('start');
+        await broadcastNotification(
+          isSeasonRollover ? `🏆 TEMPORADA ${cleanDate.slice(0, 4)} ABERTA!` : "⚽ NOVA PELADA ABERTA!",
+          isSeasonRollover
+            ? `A Temporada ${activeSeason} foi arquivada e a nova lista de ${formattedDateBr} às ${cleanTime} (${cleanLocation}) está aberta! Mensalistas confirmados automaticamente.`
+            : `Lista liberada para ${formattedDateBr} às ${cleanTime} (${cleanLocation})! Mensalistas já estão confirmados automaticamente. Avulsos, confirmem suas vagas no App!`,
+          user?.uid,
+          'all',
+          'start'
+        );
+      } catch {}
+
+      setIsOpenPeladaModal(false);
+      const totalMensalistas = players.filter(p => p.playerType === 'mensalista').length;
+      alert(
+        isSeasonRollover
+          ? `🏆 Temporada ${activeSeason} arquivada com sucesso e Temporada ${cleanDate.slice(0, 4)} iniciada!\n\n✅ Lista aberta para ${formattedDateBr} às ${cleanTime}!\n⭐ Todos os ${totalMensalistas} mensalistas confirmados automaticamente!\n⚽ Avulsos aguardando confirmação na lista.`
+          : `✅ Nova pelada aberta para ${formattedDateBr} às ${cleanTime}!\n\nRegra oficial da pelada aplicada:\n⭐ Todos os ${totalMensalistas} mensalistas foram confirmados automaticamente na lista com presença garantida!\n⚽ Os atletas avulsos estão com status "Pendente" para confirmar vaga.`
+      );
+    } else {
+      setIsOpenPeladaModal(false);
+      alert(`✅ Data e horário da pelada atualizados para ${formattedDateBr} às ${cleanTime}!`);
+    }
+  };
+
   // Salvar Nova Pelada (com nova data + liberação da lista) ou Apenas Atualizar Data/Horário
   const handleConfirmSavePelada = async () => {
     if (!isCurrentUserAdmin) return;
@@ -440,90 +547,28 @@ const Dashboard: React.FC<DashboardProps> = ({
       return;
     }
 
-    setIsReleasingList(true);
-    try {
-      const now = new Date().toISOString();
-      const cleanLocation = nextPeladaForm.location.trim() || 'Granja Cantinho do Céu';
-      const cleanTime = nextPeladaForm.time || '20:00';
-      const cleanDate = nextPeladaForm.date;
+    const cleanLocation = nextPeladaForm.location.trim() || 'Granja Cantinho do Céu';
+    const cleanTime = nextPeladaForm.time || '20:00';
+    const cleanDate = nextPeladaForm.date;
+    const matchYear = Number(cleanDate.split('-')[0]);
 
-      const matchPayload = {
-        location: cleanLocation,
+    // Proteção automática de virada de temporada:
+    // Se estiver abrindo nova lista de um ano posterior (ex: 2027 enquanto ativa é 2026),
+    // exige o arquivamento oficial da temporada anterior antes de liberar a lista.
+    if (peladaModalMode === 'new_list' && Number.isInteger(matchYear) && matchYear > activeSeason) {
+      setIsOpenPeladaModal(false);
+      setPendingSeasonRollover({
         date: cleanDate,
         time: cleanTime,
-        type: 'Mini-Campo',
-        price: prices.avulso || 40,
-        fieldSlots: 30,
-        gkSlots: 4,
-        createdAt: now
-      };
-
-      // Atualiza o documento atual (se existir) E garante que seja o mais recente para sincronizar em todos os aparelhos
-      if (match?.id) {
-        await updateDoc(doc(db, "matches", match.id), matchPayload);
-      } else {
-        await addDoc(collection(db, "matches"), {
-          ...matchPayload,
-          confirmedPlayers: 0
-        });
-      }
-
-      const formattedDateBr = new Date(cleanDate + 'T12:00:00').toLocaleDateString('pt-BR', {
-        weekday: 'long',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
+        location: cleanLocation,
+        targetYear: matchYear
       });
+      return;
+    }
 
-      if (peladaModalMode === 'new_list') {
-        // REGRA OFICIAL DA PELADA:
-        // Assim que o ADM liberar a nova pelada, TODO MENSALISTA tem de estar CONFIRMADO (status 'presente') com presença garantida!
-        // Os atletas avulsos ficam com status 'pendente' aguardando confirmação individual na lista.
-        const promises = players.map(async (p) => {
-          const isMensal = p.playerType === 'mensalista';
-          // Se o avulso já efetuou pagamento recente ou com comprovante para esta data/pelada, preservar como PAGO!
-          const isAlreadyPaidForNewPelada = 
-            p.paymentStatus === 'pago' && 
-            (p.paidMatchDate === cleanDate || 
-             (p.lastPaymentAt && (Date.now() - new Date(p.lastPaymentAt).getTime() < 36 * 60 * 60 * 1000)));
-
-          return updateDoc(doc(db, "players", p.id), {
-            status: isMensal ? 'presente' : 'pendente',
-            confirmedAt: isMensal ? now : null,
-            courtCheckIn: false,
-            paymentStatus: isMensal 
-              ? (p.paymentStatus || 'pendente') 
-              : isAlreadyPaidForNewPelada 
-                ? 'pago' 
-                : 'pendente'
-          });
-        });
-
-        await Promise.all(promises);
-
-        // Garantir que nenhuma sessão antiga de times fique presa como ativa
-        await deleteDoc(doc(db, "sessions", "current")).catch(() => {});
-        localStorage.removeItem('oa_real_session_cache');
-
-        // Disparar notificação oficial com a nova data e apito inicial
-        try {
-          playWhistleSound('start');
-          await broadcastNotification(
-            "⚽ NOVA PELADA ABERTA!",
-            `Lista liberada para ${formattedDateBr} às ${cleanTime} (${cleanLocation})! Mensalistas já estão confirmados automaticamente. Avulsos, confirmem suas vagas no App!`,
-            user?.uid,
-            'all',
-            'start'
-          );
-        } catch {}
-
-        setIsOpenPeladaModal(false);
-        const totalMensalistas = players.filter(p => p.playerType === 'mensalista').length;
-        alert(`✅ Nova pelada aberta para ${formattedDateBr} às ${cleanTime}!\n\nRegra oficial da pelada aplicada:\n⭐ Todos os ${totalMensalistas} mensalistas foram confirmados automaticamente na lista com presença garantida!\n⚽ Os atletas avulsos estão com status "Pendente" para confirmar vaga.`);
-      } else {
-        setIsOpenPeladaModal(false);
-        alert(`✅ Data e horário da pelada atualizados para ${formattedDateBr} às ${cleanTime}!`);
-      }
+    setIsReleasingList(true);
+    try {
+      await executeSavePelada(cleanDate, cleanTime, cleanLocation, peladaModalMode, undefined, false);
     } catch (e) {
       console.error(e);
       alert("Erro ao salvar a data da pelada.");
@@ -897,44 +942,52 @@ const Dashboard: React.FC<DashboardProps> = ({
       {/* CARD PRINCIPAL DA PELADA & CONFIRMAÇÃO DE PRESENÇA */}
       <div className="relative w-full rounded-2xl bg-surface-container-lowest p-4 sm:p-5 shadow-[0_12px_36px_rgba(0,58,117,0.06)] overflow-hidden border border-surface-container-high/40">
         <div className="relative z-10 flex flex-col gap-3.5">
-          {/* Campinho Animado 7v7 com Informações Integradas */}
-          <div className="relative w-full h-48 sm:h-60 overflow-hidden rounded-xl bg-emerald-950 shadow-xs border border-surface-container-high/40">
-            {match?.fieldImageUrl ? (
-              <img 
-                src={match.fieldImageUrl}
-                alt="Campo de Futebol"
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <LiveMiniPitch />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-navy-deep/85 via-transparent to-black/25 pointer-events-none"></div>
-
-            {/* Badge de Modalidade no Topo da Imagem */}
-            <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 bg-navy-deep/80 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white/15">
+          {/* Campinho Animado 7v7 (Bonequinhos) com visualização limpa e desobstruída */}
+          <div className="w-full rounded-xl overflow-hidden border border-surface-container-high/50 shadow-sm bg-navy-deep">
+            {/* Barra superior compacta */}
+            <div className="px-3 py-2 bg-navy-deep flex items-center justify-between gap-2 border-b border-white/10">
+              <span className="inline-flex items-center gap-1.5 text-white text-[11px] font-bold">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                 Convocação Oficial
               </span>
-              {isCurrentUserAdmin && (
-                <span className="bg-white/90 backdrop-blur-md text-navy-deep font-label-md text-[11px] px-2.5 py-1 rounded-lg font-bold">
-                  Avulso: R$ {prices.avulso},00
+              <div className="flex items-center gap-2">
+                {isCurrentUserAdmin && (
+                  <span className="bg-white/95 text-navy-deep font-label-md text-[10px] sm:text-[11px] px-2 py-0.5 rounded-md font-bold">
+                    Avulso: R$ {prices.avulso},00
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-300 bg-white/10 px-2 py-0.5 rounded-md">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                  7×7 Ao Vivo
                 </span>
+              </div>
+            </div>
+
+            {/* Área principal do campinho sem sobreposições */}
+            <div className="relative w-full aspect-[16/9] sm:aspect-[2/1] max-h-[300px] bg-emerald-900 overflow-hidden">
+              {match?.fieldImageUrl ? (
+                <img 
+                  src={match.fieldImageUrl}
+                  alt="Campo de Futebol"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <LiveMiniPitch />
               )}
             </div>
 
-            {/* Local, Data e Horário na Base da Imagem */}
-            <div className="absolute bottom-3 left-3 right-3 flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 text-white">
+            {/* Barra inferior com Local, Data e Horário */}
+            <div className="px-3 py-2.5 bg-gradient-to-r from-navy-deep via-[#0b3d73] to-navy-deep flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-white border-t border-white/10">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-amber-400 text-[20px] shrink-0">location_on</span>
-                  <h2 className="font-headline-sm text-base sm:text-lg font-bold truncate">
+                  <span className="material-symbols-outlined text-amber-400 text-[18px] shrink-0">location_on</span>
+                  <h2 className="font-headline-sm text-sm sm:text-base font-bold truncate">
                     {displayLocation}
                   </h2>
                 </div>
                 <div className="flex items-center gap-2 pl-6 flex-wrap">
-                  <p className="text-xs text-white/90 font-semibold truncate">
+                  <p className="text-[11px] sm:text-xs text-white/90 font-semibold truncate">
                     {match?.date ? new Date(match.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' }) : 'Sábado'}
                   </p>
                   {isCurrentUserAdmin && (
@@ -951,7 +1004,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
               </div>
 
-              <div className="inline-flex items-center gap-1 bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-lg text-xs font-bold self-start sm:self-auto shrink-0 border border-white/15">
+              <div className="inline-flex items-center gap-1 bg-white/15 px-2.5 py-1 rounded-lg text-xs font-bold self-start sm:self-auto shrink-0 border border-white/15">
                 <span className="material-symbols-outlined text-amber-300 text-[16px]">schedule</span>
                 <span>Início: {match?.time || '20:00'}</span>
               </div>
@@ -1803,6 +1856,38 @@ const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>,
         document.body
+      )}
+
+      {/* Modal automático de arquivamento ao abrir a primeira lista de uma nova temporada (ex: 2027) */}
+      {pendingSeasonRollover && user?.uid && (
+        <SeasonArchiveModal
+          isOpen={true}
+          fromYear={activeSeason}
+          toYear={pendingSeasonRollover.targetYear}
+          players={players}
+          adminUser={{
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName
+          }}
+          existingArchivedSeasons={archivedSeasons}
+          contextMessage={`Você selecionou a data ${new Date(pendingSeasonRollover.date + 'T12:00:00').toLocaleDateString('pt-BR')}! Vamos arquivar toda a Temporada ${activeSeason} antes de abrir a primeira lista de ${pendingSeasonRollover.targetYear}.`}
+          onClose={() => setPendingSeasonRollover(null)}
+          onComplete={async () => {
+            const payload = pendingSeasonRollover;
+            setPendingSeasonRollover(null);
+            setIsReleasingList(true);
+            try {
+              // Após arquivar e limpar coleções de 2026, cria a primeira partida de 2027 do zero (overrideMatchId = null)
+              await executeSavePelada(payload.date, payload.time, payload.location, 'new_list', null, true);
+            } catch (e) {
+              console.error(e);
+              alert(`Temporada ${activeSeason} foi arquivada com sucesso, mas houve um erro ao abrir a partida de ${payload.targetYear}. Abra a lista novamente.`);
+            } finally {
+              setIsReleasingList(false);
+            }
+          }}
+        />
       )}
     </div>
   );

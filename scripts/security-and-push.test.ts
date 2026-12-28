@@ -255,3 +255,26 @@ test('Service Worker, 410/404 vs 401/403 Separation & Pelada Business Rules Regr
   assert.match(playerList, /fieldSlots\s*=\s*match\?\.fieldSlots[\s\S]*:\s*30/);
   assert.match(playerList, /Granja Cantinho do Céu/);
 });
+
+test('Season Archive & Rollover: RBAC rules, backup-before-delete order, and Dashboard year guard', () => {
+  const rules = fs.readFileSync(path.join(process.cwd(), 'firestore.rules'), 'utf8');
+  assert.match(rules, /match\s+\/seasons\/\{seasonId\}[\s\S]*allow\s+read:\s+if\s+isAuthenticated\(\);/);
+  assert.match(rules, /match\s+\/seasons\/\{seasonId\}[\s\S]*allow\s+write:\s+if\s+isAdmin\(\);/);
+  assert.match(rules, /match\s+\/expenses\/\{docId\}[\s\S]*allow\s+read,\s*write:\s+if\s+isAdmin\(\);/);
+  assert.match(rules, /match\s+\/receipts\/\{docId\}[\s\S]*allow\s+read,\s*write:\s+if\s+isAdmin\(\);/);
+  assert.match(rules, /match\s+\/lateRemovals\/\{docId\}[\s\S]*allow\s+read,\s*write:\s+if\s+isAdmin\(\);/);
+
+  const seasonSvc = fs.readFileSync(path.join(process.cwd(), 'services', 'seasonService.ts'), 'utf8');
+  const writeArchiveIdx = seasonSvc.indexOf("setDoc(doc(db, 'seasons', seasonDocId), archive)");
+  const verifyArchiveIdx = seasonSvc.indexOf("const verifySnap = await getDoc(doc(db, 'seasons', seasonDocId))");
+  const deleteIdx = seasonSvc.indexOf("batch.delete(doc(db, entry.name, item.id))");
+  assert.ok(writeArchiveIdx > 0 && verifyArchiveIdx > writeArchiveIdx && deleteIdx > verifyArchiveIdx,
+    'Archive must be written and verified before deleting any live collection doc');
+
+  const dashboard = fs.readFileSync(path.join(process.cwd(), 'pages', 'Dashboard.tsx'), 'utf8');
+  assert.match(dashboard, /matchYear\s*>\s*activeSeason/);
+  assert.match(dashboard, /fieldSlots:\s*30/);
+  assert.match(dashboard, /gkSlots:\s*4/);
+  assert.match(dashboard, /SeasonArchiveModal/);
+});
+

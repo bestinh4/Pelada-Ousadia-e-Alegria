@@ -180,6 +180,41 @@ service cloud.firestore {
     }
 
     // ==========================================
+    // COLEÇÃO: SEASONS (ARQUIVO HISTÓRICO DE TEMPORADAS)
+    // ==========================================
+    match /seasons/{seasonId} {
+      // Leitura liberada para atletas autenticados consultarem o arquivo (artilharia, pódio, campeão)
+      allow read: if isAuthenticated();
+      // Arquivamento e encerramento de temporada restrito à Diretoria
+      allow write: if isAdmin();
+
+      // Subcoleções esportivas públicas para atletas autenticados
+      match /matches/{docId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdmin();
+      }
+      match /sessions/{docId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdmin();
+      }
+      match /coverTeamHistory/{docId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdmin();
+      }
+
+      // Subcoleções financeiras/auditoria restritas à Diretoria (proteção de dados sensíveis)
+      match /expenses/{docId} {
+        allow read, write: if isAdmin();
+      }
+      match /receipts/{docId} {
+        allow read, write: if isAdmin();
+      }
+      match /lateRemovals/{docId} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // ==========================================
     // BLOQUEIO PADRÃO: Menor privilégio
     // ==========================================
     match /{document=**} {

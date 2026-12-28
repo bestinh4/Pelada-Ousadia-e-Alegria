@@ -4,9 +4,14 @@ import { MAIN_LOGO_URL, MAINTENANCE_MASCOTS_IMG } from '../constants.tsx';
 interface MaintenanceScreenProps {
   onCheckAgain: () => void;
   onAdminLogin?: () => void;
+  activeSeason?: number;
 }
 
-export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ onCheckAgain, onAdminLogin }) => {
+export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
+  onCheckAgain,
+  onAdminLogin,
+  activeSeason = 2026
+}) => {
   return (
     <div className="min-h-screen bg-surface dot-matrix-bg flex items-center justify-center p-4 relative overflow-hidden">
       {/* Stadium Auras */}
@@ -64,7 +69,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ onCheckAga
               </span>
             </div>
             <span className="text-[10px] text-amber-300 font-semibold tracking-wide">
-              Manto Oficial 2026
+              Manto Oficial {activeSeason}
             </span>
           </div>
         </div>

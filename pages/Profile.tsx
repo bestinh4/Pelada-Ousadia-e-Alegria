@@ -7,14 +7,18 @@ import { getBackgroundDiagnostics, BackgroundDiagnostics } from '../services/bac
 import { PWAInstallButton } from '../components/PWAInstallButton.tsx';
 import { PixPaymentModal, PixIcon } from '../components/PixPaymentModal.tsx';
 import { DEFAULT_PIX_CONFIG } from '../utils/pixUtils.ts';
+import { SeasonArchiveModal } from '../components/SeasonArchiveModal.tsx';
 
 const Profile: React.FC<{ 
   player: Player; 
   currentUser?: any;
   currentUserEmail?: string; 
+  players?: Player[];
   isMaintenance?: boolean;
   christmasThemeMode?: 'auto' | 'enabled' | 'disabled';
   isChristmasThemeActive?: boolean;
+  activeSeason?: number;
+  archivedSeasons?: number[];
   onPageChange: (page: Page) => void;
   onLogout?: () => void;
   onPreviewMaintenance?: () => void;
@@ -22,9 +26,12 @@ const Profile: React.FC<{
   player, 
   currentUser, 
   currentUserEmail, 
+  players = [],
   isMaintenance = false, 
   christmasThemeMode = 'auto',
   isChristmasThemeActive = false,
+  activeSeason = 2026,
+  archivedSeasons = [],
   onPageChange, 
   onLogout, 
   onPreviewMaintenance 
@@ -33,6 +40,7 @@ const Profile: React.FC<{
   const [isSaving, setIsSaving] = useState(false);
   const [isTogglingMaintenance, setIsTogglingMaintenance] = useState(false);
   const [isUpdatingChristmas, setIsUpdatingChristmas] = useState(false);
+  const [isSeasonModalOpen, setIsSeasonModalOpen] = useState(false);
   const [editedName, setEditedName] = useState(player.name);
   const [editedPosition, setEditedPosition] = useState(player.position);
   const [editedPlayerType, setEditedPlayerType] = useState(player.playerType || 'avulso');
@@ -704,6 +712,64 @@ const Profile: React.FC<{
               </div>
             </div>
           )}
+
+          {/* MASTER ADMIN: VIRADA DE TEMPORADA & ARQUIVO HISTÓRICO */}
+          {isMaster && (
+            <div className="w-full bg-surface-container-lowest p-space-md rounded-2xl shadow-sm border border-primary-container/35 relative overflow-hidden flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[22px]">inventory_2</span>
+                  </div>
+                  <div className="min-w-0">
+                    <h5 className="font-headline-sm text-headline-sm text-navy-deep font-bold flex items-center gap-1.5 flex-wrap">
+                      <span>Temporada & Arquivo Histórico</span>
+                      <span className="text-[10px] uppercase font-bold bg-primary-fixed/40 text-primary-container px-1.5 py-0.5 rounded">
+                        ADM MASTER
+                      </span>
+                    </h5>
+                    <p className="font-body-sm text-xs text-outline leading-tight mt-0.5">
+                      Arquiva artilharia, partidas, sessões, despesas, comprovantes e capa antes de abrir a próxima temporada zerada.
+                    </p>
+                  </div>
+                </div>
+
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-navy-deep text-white">
+                  Ativa: {activeSeason}
+                </span>
+              </div>
+
+              {archivedSeasons.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                  <span className="font-bold text-outline">Arquivadas:</span>
+                  {archivedSeasons.map((yr) => (
+                    <span key={yr} className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                      ✅ {yr}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-surface-container-high/40 flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSeasonModalOpen(true)}
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-primary-container to-primary-bright text-white font-headline-sm text-xs uppercase tracking-wider font-bold shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[18px]">inventory_2</span>
+                  <span>Arquivar {activeSeason} e Abrir {activeSeason + 1}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onPageChange(Page.Ranking)}
+                  className="py-2.5 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high text-navy-deep font-headline-sm text-xs uppercase tracking-wider font-bold active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-surface-container-high"
+                >
+                  <span className="material-symbols-outlined text-[18px]">emoji_events</span>
+                  <span>Ver Artilharia</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -717,6 +783,33 @@ const Profile: React.FC<{
         pixConfig={pixConfig}
         initialPaymentMode="multa_only"
       />
+
+      {/* MODAL DE ARQUIVAMENTO DE TEMPORADA (MASTER ADMIN) */}
+      {isMaster && currentUser?.uid && (
+        <SeasonArchiveModal
+          isOpen={isSeasonModalOpen}
+          fromYear={activeSeason}
+          toYear={activeSeason + 1}
+          players={players}
+          adminUser={{
+            uid: currentUser.uid,
+            email: currentUser.email,
+            displayName: currentUser.displayName || player.name
+          }}
+          existingArchivedSeasons={archivedSeasons}
+          onClose={() => setIsSeasonModalOpen(false)}
+          onComplete={async (res) => {
+            setIsSeasonModalOpen(false);
+            alert(
+              `🏆 Temporada ${activeSeason} arquivada com sucesso!\n\n` +
+              `• ${res.archivedDocsCount} documentos salvos em seasons/${activeSeason}\n` +
+              `• ${res.resetPlayersCount} perfis de atletas atualizados\n` +
+              `• Temporada ${activeSeason + 1} está pronta para começar zerada!`
+            );
+            onPageChange(Page.Ranking);
+          }}
+        />
+      )}
     </div>
   );
 };

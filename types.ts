@@ -164,3 +164,56 @@ export interface CoverTeam {
   updatedAt?: string;
   updatedBy?: string;
 }
+
+export interface SeasonPlayerSnapshot {
+  id: string;
+  name: string;
+  photoUrl: string;
+  position: string;
+  playerType: 'mensalista' | 'avulso';
+  goals: number;
+  assists: number;
+  concededGoals: number;
+  totalGames: number;
+  totalWins: number;
+  monthlyPaid?: boolean;
+  hasNoShowFine?: boolean;
+  hasLateRemovalFine?: boolean;
+  fineAmount?: number;
+  fineReason?: string;
+}
+
+export interface SeasonArchive {
+  year: number;
+  label: string;
+  archivedAt: string;
+  archivedByUid: string;
+  archivedByEmail?: string;
+  archivedByName?: string;
+  summary: {
+    totalPlayers: number;
+    totalGoals: number;
+    totalAssists: number;
+    totalConcededGoals: number;
+    totalGames: number;
+    totalWins: number;
+    totalMatches: number;
+    totalSessions: number;
+    totalExpensesCount: number;
+    totalExpensesAmount: number;
+    totalReceiptsCount: number;
+    totalReceiptsAmount: number;
+    totalCoverTeamHistory: number;
+    totalLateRemovals: number;
+    championTopScorer: SeasonPlayerSnapshot | null;
+    podium: SeasonPlayerSnapshot[];
+  };
+  playersRanking: SeasonPlayerSnapshot[];
+  coverTeam?: CoverTeam | null;
+  options?: {
+    resetStats: boolean;
+    archiveOperationalCollections: boolean;
+    resetFines: boolean;
+  };
+}
+
