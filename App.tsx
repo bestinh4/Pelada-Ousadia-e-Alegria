@@ -1,19 +1,22 @@
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import Layout from './components/Layout.tsx';
-import Login from './pages/Login.tsx';
-import Onboarding from './pages/Onboarding.tsx';
 import Dashboard from './pages/Dashboard.tsx';
-import PlayerList from './pages/PlayerList.tsx';
-import Ranking from './pages/Ranking.tsx';
-import Finance from './pages/Finance.tsx';
-import CreateMatch from './pages/CreateMatch.tsx';
-import Profile from './pages/Profile.tsx';
-import TeamBalancing from './pages/TeamBalancing.tsx';
 import NotificationToast, { Notification as InAppNotification } from './components/NotificationToast.tsx';
 import { MaintenanceScreen } from './components/MaintenanceScreen.tsx';
 import { SantaHat } from './components/SantaHat.tsx';
+import { PageLoadingSkeleton, PAGE_TRANSITION_VARIANTS } from './components/FluidMotion.tsx';
+
+// Code-splitting sob demanda para reduzir o pacote inicial no Android
+const Login = lazy(() => import('./pages/Login.tsx'));
+const Onboarding = lazy(() => import('./pages/Onboarding.tsx'));
+const PlayerList = lazy(() => import('./pages/PlayerList.tsx'));
+const Ranking = lazy(() => import('./pages/Ranking.tsx'));
+const Finance = lazy(() => import('./pages/Finance.tsx'));
+const CreateMatch = lazy(() => import('./pages/CreateMatch.tsx'));
+const Profile = lazy(() => import('./pages/Profile.tsx'));
+const TeamBalancing = lazy(() => import('./pages/TeamBalancing.tsx'));
 import { Page, Player, Match } from './types.ts';
 import { MASTER_ADMIN_EMAIL, MAIN_LOGO_URL } from './constants.tsx';
 import { auth, db, loginWithGoogle, onAuthStateChanged, onSnapshot, collection, query, orderBy, doc, getDoc, updateDoc, setDoc, getDocs, limit, where } from './services/firebase.ts';
@@ -60,13 +63,21 @@ const App: React.FC = () => {
   }, []);
 
   const [user, setUser] = useState<any>(() => auth.currentUser || null);
+  const hasWarmCacheRef = useRef<boolean>((() => {
+    try {
+      return Boolean(localStorage.getItem('oa_real_players_cache'));
+    } catch {
+      return false;
+    }
+  })());
   const [loading, setLoading] = useState<boolean>(true);
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState<boolean>(true);
 
   useEffect(() => {
+    const splashDurationMs = hasWarmCacheRef.current ? 450 : 1050;
     const timer = setTimeout(() => {
       setShowSplash(false);
-    }, 1500);
+    }, splashDurationMs);
     return () => clearTimeout(timer);
   }, []);
   const [currentPage, setCurrentPage] = useState<Page>(() => {
@@ -176,6 +187,11 @@ const App: React.FC = () => {
 
         // Garante imediatamente uma página válida antes de qualquer chamada assíncrona ao banco
         setCurrentPage(prev => (prev === Page.Login ? Page.Dashboard : prev));
+
+        // Se já existe cache local, libera a interface imediatamente e valida perfil em paralelo
+        if (hasWarmCacheRef.current) {
+          setLoading(false);
+        }
 
         try {
           setupForegroundNotifications();
@@ -481,14 +497,16 @@ const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-navy-deep flex items-center justify-center">
-        <div className="flex flex-col items-center gap-5">
-          <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-amber-300 via-primary-container to-navy-deep p-[3px] shadow-2xl shrink-0">
+      <div className="min-h-screen bg-gradient-to-b from-slate-950 via-navy-deep to-slate-950 flex items-center justify-center relative overflow-hidden">
+        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-primary-container/25 blur-3xl oa-ambient-aura pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-400/15 blur-3xl oa-ambient-aura pointer-events-none" />
+        <div className="flex flex-col items-center gap-5 relative z-10">
+          <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-amber-300 via-primary-container to-navy-deep p-[3px] shadow-2xl shrink-0 oa-shimmer-surface">
             <div className="w-full h-full bg-white rounded-[21px] p-2 flex items-center justify-center overflow-hidden">
               <img src={MAIN_LOGO_URL} alt="Ousadia & Alegria" className="w-full h-full max-w-full max-h-full object-contain m-auto block" referrerPolicy="no-referrer" />
             </div>
           </div>
-          <p className="text-white font-bold text-xs tracking-[0.3em] uppercase animate-pulse">Sincronizando Arena...</p>
+          <p className="font-bold text-xs tracking-[0.3em] uppercase oa-text-sheen">Sincronizando Arena...</p>
         </div>
       </div>
     );
@@ -552,37 +570,33 @@ const App: React.FC = () => {
     : rawActivePage;
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {showSplash && (
           <motion.div
             key="oa-splash-screen"
             initial={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 1.04 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
+            exit={{ opacity: 0, scale: 1.03 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             onClick={() => setShowSplash(false)}
             style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100dvh', zIndex: 100000 }}
             className="bg-gradient-to-b from-slate-950 via-navy-deep to-slate-950 flex flex-col items-center justify-center p-6 overflow-hidden select-none cursor-pointer"
           >
-            {/* Iluminação de Estádio */}
-            <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-primary-container/25 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl pointer-events-none" />
+            {/* Iluminação de Estádio com aura fluida */}
+            <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-primary-container/25 blur-3xl oa-ambient-aura pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl oa-ambient-aura pointer-events-none" />
 
             <motion.div
-              initial={{ scale: 0.78, opacity: 0, y: 16 }}
+              initial={{ scale: 0.84, opacity: 0, y: 12 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
               className="relative flex flex-col items-center z-10"
             >
-              {/* Halo Dourado / Vermelho atrás do Novo Escudo */}
-              <motion.div
-                animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.75, 0.45] }}
-                transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
-                className="absolute -inset-4 rounded-full bg-gradient-to-tr from-primary-container/40 via-amber-400/35 to-blue-500/40 blur-2xl pointer-events-none"
-              />
+              {/* Halo Dourado / Vermelho atrás do Escudo */}
+              <div className="absolute -inset-4 rounded-full bg-gradient-to-tr from-primary-container/40 via-amber-400/35 to-blue-500/40 blur-2xl oa-ambient-aura pointer-events-none" />
 
-              {/* Moldura Oficial do Novo Escudo (Sem Fundo Preto) */}
-              <div className={`w-36 h-36 sm:w-44 sm:h-44 rounded-[32px] ${isChristmasThemeActive ? 'bg-gradient-to-br from-rose-500 via-amber-300 to-emerald-700' : 'bg-gradient-to-br from-amber-300 via-primary-container to-navy-deep'} p-[3px] shadow-[0_20px_60px_rgba(0,0,0,0.55)] relative z-10 shrink-0`}>
+              {/* Moldura Oficial do Escudo */}
+              <div className={`w-36 h-36 sm:w-44 sm:h-44 rounded-[32px] ${isChristmasThemeActive ? 'bg-gradient-to-br from-rose-500 via-amber-300 to-emerald-700' : 'bg-gradient-to-br from-amber-300 via-primary-container to-navy-deep'} p-[3px] shadow-[0_20px_60px_rgba(0,0,0,0.55)] relative z-10 shrink-0 oa-shimmer-surface`}>
                 {isChristmasThemeActive && <SantaHat size="xl" className="-top-12 -left-8" />}
                 <div className="w-full h-full bg-white rounded-[29px] p-2.5 flex items-center justify-center overflow-hidden">
                   <img
@@ -596,16 +610,16 @@ const App: React.FC = () => {
 
               {/* Tipografia do Clube */}
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.4 }}
+                transition={{ delay: 0.1, duration: 0.32 }}
                 className="text-center mt-6 space-y-1.5"
               >
                 <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/10 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-[0.2em]">
                   <span>⚽</span>
                   <span>Arena Oficial • Temporada 2026</span>
                 </div>
-                <h1 className="font-headline-lg text-3xl sm:text-4xl text-white font-black tracking-wider uppercase drop-shadow">
+                <h1 className="font-headline-lg text-3xl sm:text-4xl font-black tracking-wider uppercase drop-shadow oa-text-sheen">
                   OUSADIA & ALEGRIA
                 </h1>
                 <p className="text-xs text-white/70 font-medium tracking-widest uppercase">
@@ -613,12 +627,12 @@ const App: React.FC = () => {
                 </p>
               </motion.div>
 
-              {/* Barra de Progresso Rápida */}
+              {/* Barra de Progresso Fluida */}
               <div className="w-48 h-1.5 bg-white/15 rounded-full overflow-hidden mt-7 border border-white/10">
                 <motion.div
                   initial={{ width: "0%" }}
                   animate={{ width: "100%" }}
-                  transition={{ duration: 1.35, ease: "easeInOut" }}
+                  transition={{ duration: hasWarmCacheRef.current ? 0.4 : 0.95, ease: "easeInOut" }}
                   className="h-full bg-gradient-to-r from-primary-container via-amber-400 to-emerald-400 rounded-full"
                 />
               </div>
@@ -669,43 +683,54 @@ const App: React.FC = () => {
         notifications={inAppNotifications} 
         onClose={(id) => setInAppNotifications(prev => prev.filter(n => n.id !== id))} 
       />
-      <div className="animate-fade-in h-full">
-        {!user && <Login onDirectLogin={handleDirectLogin} />}
-        {user && activePage === Page.Onboarding && <Onboarding user={user} onComplete={() => setCurrentPage(Page.Dashboard)} />}
-        {user && activePage === Page.Dashboard && (
-          <Dashboard 
-            match={currentMatch} 
-            players={players} 
-            user={user} 
-            currentUserRole={effectiveRole} 
-            onPageChange={setCurrentPage} 
-            isChristmasThemeActive={isChristmasThemeActive}
-            christmasThemeMode={christmasThemeMode}
-          />
-        )}
-        {user && activePage === Page.PlayerList && <PlayerList players={players} currentUser={user} match={currentMatch} onPageChange={setCurrentPage} />}
-        {user && activePage === Page.Ranking && <Ranking players={players} currentUser={user} onPageChange={setCurrentPage} />}
-        {user && activePage === Page.Finance && <Finance players={players} currentUser={user} match={currentMatch} onPageChange={setCurrentPage} />}
-        {user && activePage === Page.CreateMatch && <CreateMatch user={user} onPageChange={setCurrentPage} />}
-        {user && (activePage === Page.TeamBalancing || activePage === Page.ArenaPanel) && (
-          <TeamBalancing players={players} match={currentMatch} user={user} currentUserRole={effectiveRole} onPageChange={setCurrentPage} />
-        )}
-        {user && activePage === Page.Profile && (
-          <Profile 
-            player={currentPlayer || { id: user.uid, name: user.displayName || (isMaster ? 'Diogo' : 'Atleta'), email: user.email || '', photoUrl: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'Atleta')}&background=0051a2&color=fff`, goals: 0, assists: 0, position: isMaster ? 'Zagueiro' : 'Zagueiro', status: 'pendente', role: effectiveRole, playerType: 'avulso' } as Player} 
-            currentUser={user}
-            currentUserEmail={user?.email} 
-            isMaintenance={isMaintenance}
-            christmasThemeMode={christmasThemeMode}
-            isChristmasThemeActive={isChristmasThemeActive}
-            onPageChange={setCurrentPage} 
-            onLogout={handleLogout}
-            onPreviewMaintenance={() => setAdminPreviewMaintenance(true)}
-          />
-        )}
-      </div>
+      <Suspense fallback={<PageLoadingSkeleton />}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={!user ? 'auth-login' : activePage}
+            variants={PAGE_TRANSITION_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="h-full"
+          >
+            {!user && <Login onDirectLogin={handleDirectLogin} />}
+            {user && activePage === Page.Onboarding && <Onboarding user={user} onComplete={() => setCurrentPage(Page.Dashboard)} />}
+            {user && activePage === Page.Dashboard && (
+              <Dashboard 
+                match={currentMatch} 
+                players={players} 
+                user={user} 
+                currentUserRole={effectiveRole} 
+                onPageChange={setCurrentPage} 
+                isChristmasThemeActive={isChristmasThemeActive}
+                christmasThemeMode={christmasThemeMode}
+              />
+            )}
+            {user && activePage === Page.PlayerList && <PlayerList players={players} currentUser={user} match={currentMatch} onPageChange={setCurrentPage} />}
+            {user && activePage === Page.Ranking && <Ranking players={players} currentUser={user} onPageChange={setCurrentPage} />}
+            {user && activePage === Page.Finance && <Finance players={players} currentUser={user} match={currentMatch} onPageChange={setCurrentPage} />}
+            {user && activePage === Page.CreateMatch && <CreateMatch user={user} onPageChange={setCurrentPage} />}
+            {user && (activePage === Page.TeamBalancing || activePage === Page.ArenaPanel) && (
+              <TeamBalancing players={players} match={currentMatch} user={user} currentUserRole={effectiveRole} onPageChange={setCurrentPage} />
+            )}
+            {user && activePage === Page.Profile && (
+              <Profile 
+                player={currentPlayer || { id: user.uid, name: user.displayName || (isMaster ? 'Diogo' : 'Atleta'), email: user.email || '', photoUrl: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'Atleta')}&background=0051a2&color=fff`, goals: 0, assists: 0, position: isMaster ? 'Zagueiro' : 'Zagueiro', status: 'pendente', role: effectiveRole, playerType: 'avulso' } as Player} 
+                currentUser={user}
+                currentUserEmail={user?.email} 
+                isMaintenance={isMaintenance}
+                christmasThemeMode={christmasThemeMode}
+                isChristmasThemeActive={isChristmasThemeActive}
+                onPageChange={setCurrentPage} 
+                onLogout={handleLogout}
+                onPreviewMaintenance={() => setAdminPreviewMaintenance(true)}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </Suspense>
     </Layout>
-    </>
+    </MotionConfig>
   );
 };
 

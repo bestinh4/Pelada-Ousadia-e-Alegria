@@ -233,6 +233,67 @@
         letter-spacing: -0.012em;
         min-height: max(884px, 100dvh);
       }
+
+      /* Animações fluidas GPU-only (inspiradas em transições suaves de interface) */
+      @keyframes oaShimmerSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+      }
+      @keyframes oaAmbientAura {
+        0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.45; }
+        50% { transform: scale(1.08) translate3d(0, -4px, 0); opacity: 0.78; }
+      }
+      @keyframes oaTextSheen {
+        0% { background-position: 200% 50%; }
+        100% { background-position: -200% 50%; }
+      }
+      .oa-shimmer-surface {
+        position: relative;
+        overflow: hidden;
+      }
+      .oa-shimmer-surface::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.55) 50%,
+          transparent 100%
+        );
+        animation: oaShimmerSlide 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        pointer-events: none;
+      }
+      .oa-text-sheen {
+        background: linear-gradient(
+          110deg,
+          rgba(255, 255, 255, 0.65) 20%,
+          rgba(255, 255, 255, 1) 45%,
+          rgba(253, 224, 71, 0.95) 55%,
+          rgba(255, 255, 255, 0.65) 80%
+        );
+        background-size: 250% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: oaTextSheen 2.4s linear infinite;
+      }
+      .oa-ambient-aura {
+        animation: oaAmbientAura 2.8s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .oa-shimmer-surface::after,
+        .oa-text-sheen,
+        .oa-ambient-aura {
+          animation: none !important;
+        }
+        .oa-text-sheen {
+          color: #ffffff;
+          background: none;
+        }
+      }
     </style>
   <link rel="stylesheet" href="/index.css">
 </head>

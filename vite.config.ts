@@ -16,7 +16,6 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom'],
           'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/messaging'],
           'vendor-motion': ['motion/react'],
-          'vendor-genai': ['@google/genai'],
         }
       }
     }

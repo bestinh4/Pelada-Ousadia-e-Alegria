@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Page } from '../types.ts';
 import { MAIN_LOGO_URL } from '../constants.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
@@ -145,12 +146,19 @@ const Layout: React.FC<LayoutProps> = ({
           {/* Tab 1: Início */}
           <button
             onClick={() => onPageChange(Page.Dashboard)}
-            className={`flex flex-col items-center justify-center gap-0.5 h-full transition-all duration-150 active:scale-95 touch-manipulation ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
               currentPage === Page.Dashboard
                 ? 'text-primary-container font-bold'
                 : 'text-on-surface-variant hover:text-navy-deep'
             }`}
           >
+            {currentPage === Page.Dashboard && (
+              <motion.span
+                layoutId="oa-bottom-nav-indicator"
+                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+              />
+            )}
             <span className="material-symbols-outlined text-[22px]">dashboard</span>
             <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Início</span>
           </button>
@@ -158,12 +166,19 @@ const Layout: React.FC<LayoutProps> = ({
           {/* Tab 2: Presença */}
           <button
             onClick={() => onPageChange(Page.PlayerList)}
-            className={`flex flex-col items-center justify-center gap-0.5 h-full transition-all duration-150 active:scale-95 touch-manipulation ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
               currentPage === Page.PlayerList
                 ? 'text-primary-container font-bold'
                 : 'text-on-surface-variant hover:text-navy-deep'
             }`}
           >
+            {currentPage === Page.PlayerList && (
+              <motion.span
+                layoutId="oa-bottom-nav-indicator"
+                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+              />
+            )}
             <span className="material-symbols-outlined text-[22px]">how_to_reg</span>
             <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Presença</span>
           </button>
@@ -171,8 +186,15 @@ const Layout: React.FC<LayoutProps> = ({
           {/* Tab 3: Equipes & Sorteio (Center Action Button) */}
           <button
             onClick={() => onPageChange(Page.TeamBalancing)}
-            className="flex flex-col items-center justify-center gap-0.5 h-full transition-all duration-150 active:scale-95 group touch-manipulation"
+            className="relative flex flex-col items-center justify-center gap-0.5 h-full transition-transform duration-150 active:scale-95 group touch-manipulation"
           >
+            {(currentPage === Page.TeamBalancing || currentPage === Page.ArenaPanel) && (
+              <motion.span
+                layoutId="oa-bottom-nav-indicator"
+                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep opacity-0"
+              />
+            )}
             <div className={`w-10 h-10 -mt-3 rounded-full bg-gradient-to-br from-primary-container to-navy-deep flex items-center justify-center shadow-md shadow-primary/25 transition-transform duration-200 ${
               currentPage === Page.TeamBalancing || currentPage === Page.ArenaPanel ? 'ring-2 ring-primary-bright scale-105' : ''
             }`}>
@@ -186,12 +208,19 @@ const Layout: React.FC<LayoutProps> = ({
           {/* Tab 4: Ranking */}
           <button
             onClick={() => onPageChange(Page.Ranking)}
-            className={`flex flex-col items-center justify-center gap-0.5 h-full transition-all duration-150 active:scale-95 touch-manipulation ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
               currentPage === Page.Ranking
                 ? 'text-primary-container font-bold'
                 : 'text-on-surface-variant hover:text-navy-deep'
             }`}
           >
+            {currentPage === Page.Ranking && (
+              <motion.span
+                layoutId="oa-bottom-nav-indicator"
+                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+              />
+            )}
             <span className="material-symbols-outlined text-[22px]">leaderboard</span>
             <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Ranking</span>
           </button>
@@ -200,12 +229,19 @@ const Layout: React.FC<LayoutProps> = ({
           {isAdmin && (
             <button
               onClick={() => onPageChange(Page.Finance)}
-              className={`flex flex-col items-center justify-center gap-0.5 h-full transition-all duration-150 active:scale-95 touch-manipulation ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
                 currentPage === Page.Finance
                   ? 'text-primary-container font-bold'
                   : 'text-on-surface-variant hover:text-navy-deep'
               }`}
             >
+              {currentPage === Page.Finance && (
+                <motion.span
+                  layoutId="oa-bottom-nav-indicator"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+                />
+              )}
               <span className="material-symbols-outlined text-[22px]">account_balance_wallet</span>
               <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Cofre</span>
             </button>

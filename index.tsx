@@ -4,75 +4,87 @@ import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
 
 const ICON_ASSET_VERSION = 'v20';
+const SW_UPDATE_COOLDOWN_MS = 15 * 60 * 1000;
+let lastSwUpdateCheck = 0;
 
-async function forceRefreshAppIconsAndManifest() {
-  try {
-    // Atualiza dinamicamente as tags <link> no DOM para forçar o navegador/WebAPK a detectar o novo ícone e manifest
-    const head = document.head;
-    if (head) {
-      const manifestLink = head.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
-      if (manifestLink) manifestLink.href = `/manifest.json?v=20`;
+function syncHeadIconVersionOnce() {
+  const head = document.head;
+  if (!head) return;
 
-      const appleIcon = head.querySelector('link[rel="apple-touch-icon"]') as HTMLLinkElement | null;
-      if (appleIcon) appleIcon.href = `/apple-touch-icon.png?v=20`;
+  const manifestLink = head.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
+  if (manifestLink && !manifestLink.href.includes('v=20')) {
+    manifestLink.href = `/manifest.json?v=20`;
+  }
 
-      const iconLinks = head.querySelectorAll('link[rel="icon"]');
-      iconLinks.forEach((link) => {
-        const el = link as HTMLLinkElement;
-        if (el.sizes?.value === '192x192') {
-          el.href = `/pwa-192x192.png?v=20`;
-        } else {
-          el.href = `/favicon.png?v=20`;
-        }
-      });
+  const appleIcon = head.querySelector('link[rel="apple-touch-icon"]') as HTMLLinkElement | null;
+  if (appleIcon && !appleIcon.href.includes('v=20')) {
+    appleIcon.href = `/apple-touch-icon.png?v=20`;
+  }
+
+  const iconLinks = head.querySelectorAll('link[rel="icon"]');
+  iconLinks.forEach((link) => {
+    const el = link as HTMLLinkElement;
+    const expected = el.sizes?.value === '192x192' ? '/pwa-192x192.png?v=20' : '/favicon.png?v=20';
+    if (!el.href.includes(expected)) {
+      el.href = expected;
     }
+  });
+}
+
+async function refreshIconsOnlyWhenVersionChanged() {
+  try {
+    syncHeadIconVersionOnce();
 
     const lastSyncedVersion = localStorage.getItem('oa_icon_asset_version');
-    if (lastSyncedVersion !== ICON_ASSET_VERSION) {
-      const urlsToRefresh = [
-        '/manifest.json',
-        '/manifest.json?v=20',
-        '/pwa-192x192.png',
-        '/pwa-192x192.png?v=20',
-        '/pwa-512x512.png',
-        '/pwa-512x512.png?v=20',
-        '/pwa-maskable-192x192.png?v=20',
-        '/pwa-maskable-512x512.png?v=20',
-        '/apple-touch-icon.png',
-        '/apple-touch-icon.png?v=20',
-        '/favicon.png',
-        '/favicon.png?v=20',
-        '/images/ousadia_alegria_crest.png',
-        '/images/ousadia_alegria_crest.png?v=20',
-      ];
-      await Promise.allSettled(
-        urlsToRefresh.map((u) => fetch(u, { cache: 'reload' }))
-      );
-      localStorage.setItem('oa_icon_asset_version', ICON_ASSET_VERSION);
-    }
+    if (lastSyncedVersion === ICON_ASSET_VERSION) return;
+
+    const urlsToRefresh = [
+      '/manifest.json?v=20',
+      '/pwa-192x192.png?v=20',
+      '/pwa-512x512.png?v=20',
+      '/apple-touch-icon.png?v=20',
+      '/favicon.png?v=20',
+      '/images/ousadia_alegria_crest.png?v=20',
+    ];
+    await Promise.allSettled(urlsToRefresh.map((u) => fetch(u, { cache: 'reload' })));
+    localStorage.setItem('oa_icon_asset_version', ICON_ASSET_VERSION);
   } catch {}
 }
 
-// Registro do Service Worker para Notificações e atualização automática de ícones/caches sem reinstalar
+// Registro do Service Worker sem bloquear o carregamento inicial
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      await forceRefreshAppIconsAndManifest();
       const registration = await navigator.serviceWorker.register('/sw.js', {
         scope: '/',
         updateViaCache: 'none',
       });
-      registration.update().catch(() => {});
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        const preserved = new Set(['oa-shared-receipt-cache', 'oa-notif-state', 'oa-elite-pro-v21']);
-        await Promise.all(keys.filter(k => !preserved.has(k)).map(k => caches.delete(k)));
+      lastSwUpdateCheck = Date.now();
+
+      // Executa atualização de ícones e limpeza de caches antigos em segundo plano
+      const runIdleTasks = () => {
+        refreshIconsOnlyWhenVersionChanged();
+        if ('caches' in window) {
+          caches.keys().then((keys) => {
+            const preserved = new Set(['oa-shared-receipt-cache', 'oa-notif-state', 'oa-elite-pro-v21']);
+            return Promise.all(keys.filter((k) => !preserved.has(k)).map((k) => caches.delete(k)));
+          }).catch(() => {});
+        }
+      };
+
+      if (typeof (window as any).requestIdleCallback === 'function') {
+        (window as any).requestIdleCallback(runIdleTasks, { timeout: 3000 });
+      } else {
+        setTimeout(runIdleTasks, 1200);
       }
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          registration.update().catch(() => {});
-          forceRefreshAppIconsAndManifest();
+          const now = Date.now();
+          if (now - lastSwUpdateCheck > SW_UPDATE_COOLDOWN_MS) {
+            lastSwUpdateCheck = now;
+            registration.update().catch(() => {});
+          }
         }
       });
     } catch (err) {
@@ -81,7 +93,7 @@ if ('serviceWorker' in navigator) {
   });
 } else {
   window.addEventListener('load', () => {
-    forceRefreshAppIconsAndManifest();
+    refreshIconsOnlyWhenVersionChanged();
   });
 }
 

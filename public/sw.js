@@ -137,15 +137,40 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
+    // Manifest: network-first com fallback em cache para manter atualizações sem travar offline
+    if (url.pathname.includes('manifest.json')) {
+      event.respondWith(
+        fetch(event.request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => caches.match(event.request))
+      );
+      return;
+    }
+
+    // Ícones e escudo versionados (?v=...): Cache-First para evitar baixar 500KB+ a cada abertura
     if (
-      url.pathname.includes('manifest.json') ||
       url.pathname.includes('pwa-') ||
       url.pathname.includes('apple-touch-icon') ||
       url.pathname.includes('favicon') ||
       url.pathname.includes('ousadia_alegria_crest')
     ) {
       event.respondWith(
-        fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request))
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+            }
+            return response;
+          });
+        })
       );
       return;
     }

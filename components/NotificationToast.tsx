@@ -22,24 +22,22 @@ const NotificationToast: React.FC<NotificationToastProps> = ({ notifications, on
         {notifications.map((n) => (
           <motion.div
             key={n.id}
-            initial={{ opacity: 0, y: -20, scale: 0.95, filter: 'blur(4px)' }}
+            initial={{ opacity: 0, y: -16, scale: 0.96 }}
             animate={{ 
               opacity: 1, 
               y: 0, 
               scale: 1, 
-              filter: 'blur(0px)',
               transition: {
                 type: "spring",
-                stiffness: 350,
-                damping: 25
+                stiffness: 380,
+                damping: 26
               }
             }}
             exit={{ 
               opacity: 0, 
-              scale: 0.95, 
+              scale: 0.96, 
               y: -10,
-              filter: 'blur(4px)',
-              transition: { duration: 0.25, ease: "easeInOut" } 
+              transition: { duration: 0.2, ease: "easeInOut" } 
             }}
             layout
             className="pointer-events-auto bg-white/90 backdrop-blur-xl border border-slate-100 rounded-3xl p-5 shadow-elite flex items-center gap-4 relative overflow-hidden"

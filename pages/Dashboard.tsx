@@ -12,6 +12,7 @@ import { playSound, playWhistleSound } from '../utils/sound.ts';
 import { PWAInstallButton } from '../components/PWAInstallButton.tsx';
 import { CoverTeamSection } from '../components/CoverTeamSection.tsx';
 import { SantaHat } from '../components/SantaHat.tsx';
+import { LiveMiniPitch } from '../components/LiveMiniPitch.tsx';
 
 interface DashboardProps {
   match: Match | null;
@@ -896,15 +897,19 @@ const Dashboard: React.FC<DashboardProps> = ({
       {/* CARD PRINCIPAL DA PELADA & CONFIRMAÇÃO DE PRESENÇA */}
       <div className="relative w-full rounded-2xl bg-surface-container-lowest p-4 sm:p-5 shadow-[0_12px_36px_rgba(0,58,117,0.06)] overflow-hidden border border-surface-container-high/40">
         <div className="relative z-10 flex flex-col gap-3.5">
-          {/* Imagem do Campo com Informações Integradas */}
-          <div className="relative w-full h-40 sm:h-52 overflow-hidden rounded-xl bg-navy-deep shadow-xs border border-surface-container-high/40">
-            <img 
-              src={match?.fieldImageUrl || "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80"}
-              alt="Campo de Futebol"
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-navy-deep/90 via-navy-deep/30 to-black/20"></div>
+          {/* Campinho Animado 7v7 com Informações Integradas */}
+          <div className="relative w-full h-48 sm:h-60 overflow-hidden rounded-xl bg-emerald-950 shadow-xs border border-surface-container-high/40">
+            {match?.fieldImageUrl ? (
+              <img 
+                src={match.fieldImageUrl}
+                alt="Campo de Futebol"
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <LiveMiniPitch />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-navy-deep/85 via-transparent to-black/25 pointer-events-none"></div>
 
             {/* Badge de Modalidade no Topo da Imagem */}
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
