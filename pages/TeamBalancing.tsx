@@ -17,10 +17,10 @@ interface TeamBalancingProps {
 }
 
 const TEAM_THEMES = [
-  { id: 0, name: 'TIME 1', headerBg: 'bg-blue-700', badgeBg: 'bg-blue-100 text-blue-800', dot: '🔵' },
-  { id: 1, name: 'TIME 2', headerBg: 'bg-red-700', badgeBg: 'bg-red-100 text-red-800', dot: '🔴' },
+  { id: 0, name: 'TIME 1', headerBg: 'bg-navy-deep', badgeBg: 'bg-navy-deep/10 text-navy-deep', dot: '🔵' },
+  { id: 1, name: 'TIME 2', headerBg: 'bg-primary-container', badgeBg: 'bg-primary-container/10 text-primary-container', dot: '🔴' },
   { id: 2, name: 'TIME 3', headerBg: 'bg-slate-800', badgeBg: 'bg-slate-100 text-slate-800', dot: '⚽' },
-  { id: 3, name: 'TIME 4', headerBg: 'bg-navy-deep', badgeBg: 'bg-blue-100 text-navy-deep', dot: '⚽' },
+  { id: 3, name: 'TIME 4', headerBg: 'bg-[#0b5394]', badgeBg: 'bg-blue-100 text-navy-deep', dot: '⚽' },
   { id: 4, name: 'TIME 5', headerBg: 'bg-emerald-800', badgeBg: 'bg-emerald-100 text-emerald-900', dot: '⭐' },
 ];
 
@@ -1657,23 +1657,23 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
   });
 
   return (
-    <div className="flex flex-col w-full max-w-5xl mx-auto pb-6 gap-4 animate-fade-in">
+    <div className="flex flex-col w-full max-w-4xl mx-auto pb-6 gap-4 animate-fade-in">
       {/* BARRA SUPERIOR DE ALTERNÂNCIA: PELADA ATUAL vs HISTÓRICO DE PELADAS */}
-      <div className="bg-surface-container-lowest p-1.5 rounded-2xl border border-surface-container-high/50 shadow-xs flex items-center justify-between gap-2">
+      <div className="bg-white p-1.5 rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)] flex items-center justify-between gap-1.5">
         <button
           type="button"
           onClick={() => setActiveViewTab('current')}
-          className={`flex-1 min-h-[42px] py-2 px-3 rounded-xl font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+          className={`flex-1 min-h-[42px] py-2 px-3 rounded-xl font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
             activeViewTab === 'current'
-              ? 'bg-navy-deep text-white shadow-sm'
-              : 'text-navy-deep hover:bg-surface-container'
+              ? 'bg-navy-deep text-white shadow-xs'
+              : 'text-navy-deep hover:bg-surface-container-low'
           }`}
         >
           <span className="material-symbols-outlined text-[18px]">sports_soccer</span>
           <span>Pelada Atual</span>
           {session && session.teams.length > 0 && (
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-              activeViewTab === 'current' ? 'bg-emerald-400 text-emerald-950' : 'bg-emerald-100 text-emerald-900'
+            <span className={`text-[10px] px-2 py-0.5 rounded-md font-bold ${
+              activeViewTab === 'current' ? 'bg-primary-container text-white' : 'bg-emerald-100 text-emerald-900'
             }`}>
               Ativa
             </span>
@@ -1683,16 +1683,16 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
         <button
           type="button"
           onClick={() => setActiveViewTab('history')}
-          className={`flex-1 min-h-[42px] py-2 px-3 rounded-xl font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+          className={`flex-1 min-h-[42px] py-2 px-3 rounded-xl font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
             activeViewTab === 'history'
-              ? 'bg-navy-deep text-white shadow-sm'
-              : 'text-navy-deep hover:bg-surface-container'
+              ? 'bg-navy-deep text-white shadow-xs'
+              : 'text-navy-deep hover:bg-surface-container-low'
           }`}
         >
           <span className="material-symbols-outlined text-[18px]">history</span>
-          <span>Histórico de Peladas</span>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold tabular-nums ${
-            activeViewTab === 'history' ? 'bg-white/20 text-white' : 'bg-surface-container-high text-navy-deep'
+          <span>Histórico</span>
+          <span className={`text-[10px] px-2 py-0.5 rounded-md font-bold tabular-nums ${
+            activeViewTab === 'history' ? 'bg-white/20 text-white' : 'bg-surface-container text-navy-deep'
           }`}>
             {historySessions.length}
           </span>
@@ -1703,68 +1703,82 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
         /* ABA DE HISTÓRICO DE PELADAS ENCERRADAS (CONSULTA E EDIÇÃO PELA DIRETORIA) */
         <div className="flex flex-col gap-4 animate-fade-in">
           {/* Painel de Busca no Histórico */}
-          <div className="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 border border-surface-container-high/40 shadow-xs flex flex-col gap-3">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[22px]">manage_search</span>
-                </div>
-                <div>
-                  <h2 className="font-headline-sm text-sm sm:text-base text-navy-deep font-bold">
-                    Histórico Oficial de Peladas Encerradas
-                  </h2>
-                  <p className="text-xs text-outline">
-                    {isAdm
-                      ? 'Procure qualquer pelada encerrada por data ou atleta para revisar presenças, faltas ou multas.'
-                      : 'Consulte o registro oficial das peladas encerradas, equipes e presenças.'}
-                  </p>
-                </div>
-              </div>
+          <div className="bg-white rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)] overflow-hidden">
+            {/* Filete xadrez Croácia sutil */}
+            <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+              {Array.from({ length: 30 }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`flex-1 h-full ${
+                    idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+                  }`}
+                />
+              ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <div className="sm:col-span-8 relative">
-                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[19px]">
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Buscar por data (ex: 28/09/2026) ou nome do atleta..."
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-low border border-surface-container-high/60 text-xs sm:text-sm font-medium text-navy-deep outline-none focus:bg-white focus:border-primary-container transition-all"
-                />
+            <div className="p-4 sm:p-5 flex flex-col gap-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[21px]">manage_search</span>
+                  </div>
+                  <div>
+                    <h2 className="font-headline-sm text-sm sm:text-base text-navy-deep font-bold">
+                      Histórico Oficial de Peladas Encerradas
+                    </h2>
+                    <p className="text-xs text-outline">
+                      {isAdm
+                        ? 'Procure qualquer pelada encerrada por data ou atleta para revisar presenças, faltas ou multas.'
+                        : 'Consulte o registro oficial das peladas encerradas, equipes e presenças.'}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="sm:col-span-4 flex items-center gap-2">
-                <input
-                  type="date"
-                  value={historyDateFilter}
-                  onChange={(e) => setHistoryDateFilter(e.target.value)}
-                  className="flex-1 h-11 px-3 rounded-xl bg-surface-container-low border border-surface-container-high/60 text-xs sm:text-sm font-semibold text-navy-deep outline-none focus:bg-white focus:border-primary-container cursor-pointer"
-                  title="Filtrar por data exata"
-                />
-                {(historySearch || historyDateFilter) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHistorySearch('');
-                      setHistoryDateFilter('');
-                    }}
-                    className="h-11 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-navy-deep text-xs font-bold shrink-0 active:scale-95"
-                    title="Limpar filtros"
-                  >
-                    Limpar
-                  </button>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div className="sm:col-span-8 relative">
+                  <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[19px]">
+                    search
+                  </span>
+                  <input
+                    type="text"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    placeholder="Buscar por data (ex: 28/09/2026) ou nome do atleta..."
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-low border border-navy-deep/12 text-xs sm:text-sm font-medium text-navy-deep outline-none focus:bg-white focus:border-primary-container transition-all"
+                  />
+                </div>
+
+                <div className="sm:col-span-4 flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={historyDateFilter}
+                    onChange={(e) => setHistoryDateFilter(e.target.value)}
+                    className="flex-1 h-11 px-3 rounded-xl bg-surface-container-low border border-navy-deep/12 text-xs sm:text-sm font-semibold text-navy-deep outline-none focus:bg-white focus:border-primary-container cursor-pointer"
+                    title="Filtrar por data exata"
+                  />
+                  {(historySearch || historyDateFilter) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHistorySearch('');
+                        setHistoryDateFilter('');
+                      }}
+                      className="h-11 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-navy-deep text-xs font-bold shrink-0 active:scale-95"
+                      title="Limpar filtros"
+                    >
+                      Limpar
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
           {/* Lista de Peladas do Histórico */}
           {filteredHistorySessions.length === 0 ? (
-            <div className="bg-surface-container-lowest rounded-2xl p-8 border border-surface-container-high/40 text-center flex flex-col items-center gap-2.5">
-              <div className="w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center text-outline">
+            <div className="bg-white rounded-2xl p-8 border border-navy-deep/12 text-center flex flex-col items-center gap-2.5">
+              <div className="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-outline">
                 <span className="material-symbols-outlined text-[26px]">history_toggle_off</span>
               </div>
               <h3 className="font-headline-sm text-sm sm:text-base text-navy-deep font-bold">
@@ -1830,22 +1844,34 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                 return (
                   <div
                     key={hist.id}
-                    className="bg-surface-container-lowest rounded-2xl border border-surface-container-high/50 shadow-xs overflow-hidden flex flex-col transition-all"
+                    className="bg-white rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)] overflow-hidden flex flex-col transition-all"
                   >
+                    {/* Filete xadrez Croácia sutil */}
+                    <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+                      {Array.from({ length: 30 }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className={`flex-1 h-full ${
+                            idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+                          }`}
+                        />
+                      ))}
+                    </div>
+
                     {/* Cabeçalho do Card da Pelada Encerrada */}
-                    <div className="p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-navy-deep to-slate-950 text-white flex flex-col gap-3.5">
+                    <div className="p-4 sm:p-5 bg-navy-deep text-white flex flex-col gap-3.5">
                       <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
-                            <span className="material-symbols-outlined text-[24px]">event_available</span>
+                          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-emerald-300 shrink-0">
+                            <span className="material-symbols-outlined text-[22px]">event_available</span>
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-[10px] bg-emerald-400 text-emerald-950 font-bold px-2 py-0.5 rounded uppercase tracking-wider">
                                 PELADA ENCERRADA
                               </span>
-                              <span className="text-xs text-amber-300 font-bold uppercase">
-                                📅 {dateFormatted} {timeFormatted ? `• ${timeFormatted}` : ''}
+                              <span className="text-xs text-amber-300 font-bold uppercase tabular-nums">
+                                {dateFormatted} {timeFormatted ? `• ${timeFormatted}` : ''}
                               </span>
                             </div>
                             <h3 className="font-headline-sm text-sm sm:text-base font-bold mt-1 truncate">
@@ -1859,7 +1885,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                           <button
                             type="button"
                             onClick={() => handleShareFinishSummaryToWhatsApp(hist)}
-                            className="min-h-[38px] py-2 px-3 bg-emerald-500 hover:bg-emerald-600 text-emerald-950 rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                            className="min-h-[40px] py-2 px-3 bg-primary-container hover:bg-[#c80510] text-white rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
                           >
                             <span className="material-symbols-outlined text-[16px]">share</span>
                             <span>ZAP RELATÓRIO</span>
@@ -2111,7 +2137,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.05 }}
-              className="flex flex-col items-center justify-center py-16 space-y-5 bg-surface-container-lowest rounded-2xl border border-surface-container-high/40 shadow-sm"
+              className="flex flex-col items-center justify-center py-16 space-y-5 bg-white rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)]"
             >
               <div className="relative">
                 <motion.div 
@@ -2147,55 +2173,69 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
             >
               {/* Coluna Esquerda: Ações de Sorteio */}
               <div className="lg:col-span-5 flex flex-col gap-3 lg:sticky lg:top-20">
-                <div className="bg-surface-container-lowest border border-surface-container-high/40 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="font-label-caps text-[11px] text-on-surface-variant tracking-wider uppercase">
-                        SORTEIO OFICIAL
-                      </span>
-                      <h2 className="font-headline-lg-mobile text-xl text-navy-deep font-bold leading-tight mt-0.5">
-                        {selectedIds.size} Selecionados
-                      </h2>
-                    </div>
-                    <div className="w-10 h-10 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[22px]">shuffle</span>
-                    </div>
+                <div className="bg-white border border-navy-deep/12 rounded-2xl shadow-[0_6px_24px_rgba(0,58,117,0.05)] overflow-hidden">
+                  {/* Filete xadrez Croácia sutil */}
+                  <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+                    {Array.from({ length: 30 }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`flex-1 h-full ${
+                          idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+                        }`}
+                      />
+                    ))}
                   </div>
 
-                  {/* Contadores Limpos */}
-                  <div className="grid grid-cols-2 gap-2 bg-surface-container-low p-3 rounded-xl border border-surface-container-high/40">
-                    <div className="flex flex-col">
-                      <span className="text-[11px] text-outline font-medium">Goleiros</span>
-                      <span className="font-headline-sm text-sm text-primary-container font-bold tabular-nums">
-                        🧤 {confirmedPlayers.filter(p => p.position === 'Goleiro').length}/4
-                      </span>
+                  <div className="p-4 sm:p-5 flex flex-col gap-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="font-label-caps text-[10px] text-on-surface-variant tracking-wider uppercase font-bold">
+                          SORTEIO OFICIAL
+                        </span>
+                        <h2 className="font-headline-lg-mobile text-xl text-navy-deep font-bold leading-tight mt-0.5 tabular-nums">
+                          {selectedIds.size} Selecionados
+                        </h2>
+                      </div>
+                      <div className="w-10 h-10 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[21px]">shuffle</span>
+                      </div>
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-[11px] text-outline font-medium">Atletas de Linha</span>
-                      <span className="font-headline-sm text-sm text-navy-deep font-bold tabular-nums">
-                        🏃 {confirmedPlayers.filter(p => p.position !== 'Goleiro').length}/30
-                      </span>
+
+                    {/* Contadores Limpos */}
+                    <div className="grid grid-cols-2 gap-2.5 bg-surface-container-low p-3 rounded-xl border border-navy-deep/8">
+                      <div className="flex flex-col">
+                        <span className="text-[11px] text-outline font-semibold">Goleiros</span>
+                        <span className="font-headline-sm text-base text-primary-container font-bold tabular-nums mt-0.5">
+                          {confirmedPlayers.filter(p => p.position === 'Goleiro').length}/4
+                        </span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-[11px] text-outline font-semibold">Atletas de Linha</span>
+                        <span className="font-headline-sm text-base text-navy-deep font-bold tabular-nums mt-0.5">
+                          {confirmedPlayers.filter(p => p.position !== 'Goleiro').length}/30
+                        </span>
+                      </div>
                     </div>
+
+                    <p className="font-body-sm text-xs text-outline leading-relaxed">
+                      <strong className="text-navy-deep">Sorteio sequencial:</strong> cada equipe recebe até 6 jogadores de linha antes de começar a próxima. Os goleiros ocupam vagas próprias; quando faltar goleiro, o rodízio é decidido pelo administrador.
+                    </p>
+
+                    {isAdm ? (
+                      <button 
+                        onClick={handleGenerateOfficialTeams}
+                        disabled={isGenerating || selectedIds.size < 4}
+                        className="w-full min-h-[46px] py-3 px-4 bg-primary-container hover:bg-[#c80510] text-white rounded-xl font-headline-sm text-sm font-bold flex items-center justify-center gap-2 shadow-xs active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <span className="material-symbols-outlined text-[20px]">shuffle</span>
+                        <span>SORTEAR EQUIPES AGORA</span>
+                      </button>
+                    ) : (
+                      <div className="p-3 bg-surface-container-low rounded-xl text-center text-xs text-outline font-body-sm border border-navy-deep/10">
+                        Aguardando a Diretoria realizar o sorteio das equipes.
+                      </div>
+                    )}
                   </div>
-
-                  <p className="font-body-sm text-xs text-outline leading-relaxed">
-                    🎲 <strong>Sorteio sequencial:</strong> cada equipe recebe até 6 jogadores de linha antes de começar a próxima. Os goleiros ocupam vagas próprias; quando faltar goleiro, o rodízio é decidido pelo administrador.
-                  </p>
-
-                  {isAdm ? (
-                    <button 
-                      onClick={handleGenerateOfficialTeams}
-                      disabled={isGenerating || selectedIds.size < 4}
-                      className="w-full min-h-[48px] py-3.5 px-4 bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep text-on-primary rounded-xl font-headline-sm text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-primary/20 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <span className="material-symbols-outlined text-[20px]">shuffle</span>
-                      <span>SORTEAR EQUIPES AGORA</span>
-                    </button>
-                  ) : (
-                    <div className="p-3 bg-surface-container-low rounded-xl text-center text-xs text-outline font-body-sm border border-surface-container-high/40">
-                      🔒 Aguardando a Diretoria realizar o sorteio das equipes.
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -2243,8 +2283,8 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                           isAdm ? 'cursor-pointer' : ''
                         } ${
                           isSelected 
-                            ? 'bg-surface-container-lowest border-primary-container/40 shadow-xs' 
-                            : 'bg-surface-container-low/40 border-transparent opacity-60'
+                            ? 'bg-white border-navy-deep/15 shadow-2xs' 
+                            : 'bg-surface-container-low/50 border-transparent opacity-60'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -2289,12 +2329,12 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
               animate={{ opacity: 1 }}
               className="flex flex-col gap-4"
             >
-              {/* BARRA DE AÇÕES RÁPIDAS (SEM BOTÕES REPETIDOS) */}
-              <div className="flex items-center justify-between gap-2 flex-wrap bg-surface-container-lowest p-2.5 sm:p-3 rounded-2xl border border-surface-container-high/40 shadow-xs">
+              {/* BARRA DE AÇÕES RÁPIDAS */}
+              <div className="flex items-center justify-between gap-2 flex-wrap bg-white p-2.5 sm:p-3 rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)]">
                 <div className="flex items-center gap-2 flex-wrap">
                   <button 
                     onClick={handleShareToWhatsApp}
-                    className="min-h-[40px] py-2 px-3.5 bg-tertiary text-on-tertiary rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                    className="min-h-[40px] py-2 px-3.5 bg-navy-deep hover:bg-[#002e5e] text-white rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
                     title="Compartilhar escalação no grupo da pelada"
                   >
                     <span className="material-symbols-outlined text-[18px]">share</span>
@@ -2305,7 +2345,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsRemanageModalOpen(true)}
-                      className="min-h-[40px] py-2 px-3 bg-surface-container hover:bg-surface-container-high text-navy-deep rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
+                      className="min-h-[40px] py-2 px-3 bg-white border border-navy-deep/15 hover:bg-surface-container-low text-navy-deep rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
                       title="Trocar ou transferir atletas entre equipes"
                     >
                       <span className="material-symbols-outlined text-[18px]">sync_alt</span>
@@ -2317,7 +2357,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenFinishModal()}
-                      className="min-h-[40px] py-2 px-3 bg-surface-container hover:bg-surface-container-high text-navy-deep rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
+                      className="min-h-[40px] py-2 px-3 bg-white border border-navy-deep/15 hover:bg-surface-container-low text-navy-deep rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
                       title="Ajuste manual de presença, faltas e multas"
                     >
                       <span className="material-symbols-outlined text-[18px]">edit_note</span>
@@ -2330,7 +2370,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                   <button 
                     type="button"
                     onClick={handleResetDraw}
-                    className="min-h-[40px] py-2 px-3 text-error hover:bg-error/10 rounded-xl font-label-md text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all"
+                    className="min-h-[40px] py-2 px-3 text-primary-container hover:bg-primary-container/8 rounded-xl font-label-md text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
                     title="Apagar escalação e fazer novo sorteio"
                   >
                     <span className="material-symbols-outlined text-[16px]">restart_alt</span>
@@ -2340,33 +2380,33 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
               </div>
 
               {/* SUB-ABA: EQUIPES SORTEADAS vs LISTA GERAL DE CONFIRMADOS */}
-              <div className="flex items-center gap-1.5 p-1.5 bg-surface-container-low rounded-2xl border border-surface-container-high/40">
+              <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-navy-deep/12">
                 <button
                   type="button"
                   onClick={() => setSessionSubView('teams')}
-                  className={`flex-1 min-h-[42px] py-2 px-3 rounded-xl font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                  className={`flex-1 min-h-[42px] py-2 px-3 rounded-lg font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
                     sessionSubView === 'teams'
-                      ? 'bg-navy-deep text-white shadow-xs'
-                      : 'text-outline hover:text-navy-deep hover:bg-surface-container'
+                      ? 'bg-primary-container text-white shadow-xs'
+                      : 'text-navy-deep/75 hover:text-navy-deep hover:bg-surface-container-low'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[18px]">groups</span>
-                  <span>Equipes Sorteadas ({session.teams.length})</span>
+                  <span>Equipes ({session.teams.length})</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSessionSubView('roster')}
-                  className={`flex-1 min-h-[42px] py-2 px-3 rounded-xl font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                  className={`flex-1 min-h-[42px] py-2 px-3 rounded-lg font-headline-sm text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
                     sessionSubView === 'roster'
-                      ? 'bg-navy-deep text-white shadow-xs'
-                      : 'text-outline hover:text-navy-deep hover:bg-surface-container'
+                      ? 'bg-primary-container text-white shadow-xs'
+                      : 'text-navy-deep/75 hover:text-navy-deep hover:bg-surface-container-low'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[18px]">format_list_numbered</span>
-                  <span>Lista Geral de Confirmados ({confirmedPlayers.length})</span>
+                  <span>Confirmados ({confirmedPlayers.length})</span>
                   {reserveAthletes.length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500 text-white tabular-nums">
                       +{reserveAthletes.length}
                     </span>
                   )}
@@ -2412,9 +2452,9 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
 
                   if (!isAdm) {
                     return (
-                      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-navy-deep to-slate-950 text-white shadow-lg border border-white/15 flex items-center justify-between flex-wrap gap-3 animate-fade-in">
+                      <div className="p-4 sm:p-5 rounded-2xl bg-navy-deep text-white shadow-[0_8px_24px_rgba(0,58,117,0.14)] border border-navy-deep flex items-center justify-between flex-wrap gap-3 animate-fade-in">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-emerald-300 shrink-0">
                             <span className="material-symbols-outlined text-[24px]">sports_score</span>
                           </div>
                           <div>
@@ -2439,7 +2479,19 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                     .filter(Boolean) as Player[];
 
                   return (
-                    <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-navy-deep to-slate-950 text-white shadow-xl border border-white/15 flex flex-col gap-4 animate-fade-in">
+                    <div className="rounded-2xl bg-navy-deep text-white shadow-[0_8px_28px_rgba(0,58,117,0.18)] border border-navy-deep overflow-hidden animate-fade-in">
+                      {/* Filete xadrez Croácia sutil */}
+                      <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+                        {Array.from({ length: 30 }).map((_, idx) => (
+                          <span
+                            key={idx}
+                            className={`flex-1 h-full ${
+                              idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <div className="p-4 sm:p-5 flex flex-col gap-4">
                       {/* Header do Relatório de Encerramento */}
                       <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-white/15">
                         <div className="flex items-center gap-3 min-w-0">
@@ -2608,6 +2660,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                           </div>
                         )}
                       </div>
+                      </div>
                     </div>
                   );
                 }
@@ -2640,11 +2693,23 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                     )}
 
                     {/* CARD PRINCIPAL: CONFRONTO & CONTROLE ÚNICO DA PELADA */}
-                    <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-navy-deep via-primary-container to-blue-950 text-white shadow-lg flex flex-col gap-3.5">
+                    <div className="rounded-2xl bg-navy-deep text-white shadow-[0_8px_28px_rgba(0,58,117,0.18)] border border-navy-deep overflow-hidden">
+                      {/* Filete xadrez Croácia sutil */}
+                      <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+                        {Array.from({ length: 30 }).map((_, idx) => (
+                          <span
+                            key={idx}
+                            className={`flex-1 h-full ${
+                              idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <div className="p-3.5 sm:p-5 flex flex-col gap-3.5">
                       {/* Header Limpo */}
                       <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-white/15">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-amber-400 shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-amber-300 shrink-0">
                             <span className="material-symbols-outlined text-[20px]">sports_score</span>
                           </div>
                           <div className="min-w-0">
@@ -2808,7 +2873,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                             <button
                               onClick={handleAutoFinishPeladaFromCheckIn}
                               disabled={isFinishingPelada}
-                              className="flex-1 sm:flex-initial min-h-[44px] py-2.5 px-4 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white rounded-xl font-headline-sm text-xs font-bold shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
+                              className="flex-1 sm:flex-initial min-h-[44px] py-2.5 px-4 bg-primary-container hover:bg-[#c80510] text-white rounded-xl font-headline-sm text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
                             >
                               <span className="material-symbols-outlined text-[18px]">flag</span>
                               <span>{isFinishingPelada ? 'ENCERRANDO...' : 'ENCERRAR PELADA'}</span>
@@ -2816,6 +2881,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                           </div>
                         </div>
                       )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -2842,7 +2908,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                   return (
                     <div 
                       key={team.id || idx}
-                      className="bg-surface-container-lowest rounded-2xl border border-surface-container-high/40 shadow-xs overflow-hidden flex flex-col"
+                      className="bg-white rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)] overflow-hidden flex flex-col"
                     >
                       {/* Header Limpo do Time */}
                       <div className={`px-3.5 py-2.5 flex justify-between items-center gap-2 ${theme.headerBg} text-white`}>
@@ -3016,7 +3082,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
 
               {/* ATLETAS SUPLENTES / RESERVAS DA PELADA (SE HOUVER) */}
               {reserveAthletes.length > 0 && (
-                <div className="bg-surface-container-lowest rounded-2xl border border-surface-container-high/40 shadow-xs p-4 flex flex-col gap-3">
+                <div className="bg-white rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)] p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
                       <span className="material-symbols-outlined text-amber-600 text-[22px]">hourglass_empty</span>
@@ -3098,8 +3164,8 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                 </>
               ) : (
                 /* LISTA GERAL DE CONFIRMADOS (ROSTER COMPLETO DA PELADA) */
-                <div className="bg-surface-container-lowest rounded-2xl border border-surface-container-high/40 shadow-xs p-4 sm:p-5 flex flex-col gap-4">
-                  <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-surface-container-high/50">
+                <div className="bg-white rounded-2xl border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)] p-4 sm:p-5 flex flex-col gap-4">
+                  <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-navy-deep/10">
                     <div className="flex items-center gap-2.5">
                       <div className="w-10 h-10 rounded-xl bg-navy-deep text-white flex items-center justify-center shrink-0">
                         <span className="material-symbols-outlined text-[22px]">format_list_numbered</span>
@@ -3408,7 +3474,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                 type="button"
                 onClick={handleExecuteRemanage}
                 disabled={!selectedPlayerToMove || !targetTeamId || isMovingAthlete}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary-container to-primary-bright text-on-primary font-headline-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md active:scale-95 disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-primary-container hover:bg-[#c80510] text-white font-headline-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs active:scale-95 disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[16px]">check_circle</span>
                 <span>{isMovingAthlete ? 'Salvando...' : 'Confirmar Remanejamento'}</span>
@@ -3811,7 +3877,7 @@ const TeamBalancing: React.FC<TeamBalancingProps> = ({
                       type="button"
                       onClick={handleConfirmFinishPelada}
                       disabled={isFinishingPelada}
-                      className="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-800 text-white font-headline-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-red-900/25 active:scale-95 transition-all disabled:opacity-50"
+                      className="px-4 sm:px-5 py-2.5 rounded-xl bg-primary-container hover:bg-[#c80510] text-white font-headline-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all disabled:opacity-50"
                     >
                       <span className="material-symbols-outlined text-[18px]">flag</span>
                       <span>

@@ -262,188 +262,197 @@ const Finance: React.FC<{ players: Player[], currentUser: any, match: Match | nu
   };
 
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto pb-6 gap-4 animate-fade-in">
-      {/* BALANCE VAULT CARD (UNIFICADO COM AÇÃO DE DESPESA) */}
-      <div className="bg-gradient-to-br from-navy-deep to-secondary text-canvas-white rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between gap-4 relative overflow-hidden">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <span className="font-label-caps text-xs text-on-secondary/75 uppercase tracking-widest block mb-1">
-              SALDO DISPONÍVEL EM CAIXA
-            </span>
-            <h2 className="font-scoreboard-num text-4xl sm:text-[44px] leading-none text-canvas-white tracking-wide">
-              R$ {netBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </h2>
-          </div>
-
-          {isUserAdmin && (
-            <button 
-              onClick={() => setIsAddingExpense(true)}
-              className="h-9 px-3.5 bg-gradient-to-r from-primary-container to-primary-bright text-on-primary rounded-xl font-headline-sm text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform shrink-0"
-            >
-              <span className="material-symbols-outlined text-[18px]">add_card</span>
-              <span>+ DESPESA</span>
-            </button>
-          )}
+    <div className="flex flex-col w-full max-w-4xl mx-auto pb-6 gap-4 animate-fade-in">
+      {/* SALDO EM CAIXA */}
+      <section className="bg-navy-deep text-white rounded-2xl overflow-hidden shadow-[0_10px_28px_rgba(0,58,117,0.14)]">
+        {/* Filete xadrez Croácia sutil */}
+        <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+          {Array.from({ length: 30 }).map((_, idx) => (
+            <span
+              key={idx}
+              className={`flex-1 h-full ${
+                idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+              }`}
+            />
+          ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-canvas-white/10">
-          <div className="bg-canvas-white/10 backdrop-blur-md rounded-xl p-2.5 sm:p-3">
-            <span className="text-[10px] sm:text-xs text-tertiary-fixed font-bold uppercase block">RECEITAS</span>
-            <p className="font-headline-sm text-xs sm:text-base text-canvas-white font-bold mt-0.5">
-              R$ {totals.paid.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
+        <div className="p-4 sm:p-5 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <span className="font-label-caps text-[11px] text-white/70 uppercase tracking-widest block mb-1">
+                Saldo disponível em caixa
+              </span>
+              <h2 className="font-scoreboard-num text-4xl sm:text-[46px] leading-none text-white tracking-wide tabular-nums">
+                R$ {netBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </h2>
+            </div>
+
+            {isUserAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsAddingExpense(true)}
+                className="min-h-[42px] px-4 bg-primary-container hover:bg-[#c80510] text-white rounded-xl font-headline-sm text-xs font-bold tracking-wide flex items-center gap-1.5 active:scale-95 transition-all shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px]">add_card</span>
+                <span>NOVA DESPESA</span>
+              </button>
+            )}
           </div>
-          <div className="bg-canvas-white/10 backdrop-blur-md rounded-xl p-2.5 sm:p-3">
-            <span className="text-[10px] sm:text-xs text-primary-fixed font-bold uppercase block">DESPESAS</span>
-            <p className="font-headline-sm text-xs sm:text-base text-canvas-white font-bold mt-0.5">
-              R$ {totalExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="bg-canvas-white/10 backdrop-blur-md rounded-xl p-2.5 sm:p-3">
-            <span className="text-[10px] sm:text-xs text-amber-300 font-bold uppercase block">A RECEBER</span>
-            <p className="font-headline-sm text-xs sm:text-base text-amber-300 font-bold mt-0.5">
-              R$ {totals.pending.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </p>
+
+          <div className="grid grid-cols-3 divide-x divide-white/15 pt-3 border-t border-white/12 tabular-nums">
+            <div className="pr-2 sm:pr-4">
+              <span className="text-[10px] sm:text-[11px] text-white/70 font-bold uppercase tracking-wider block">Receitas</span>
+              <p className="font-headline-sm text-xs sm:text-base text-emerald-300 font-bold mt-0.5">
+                R$ {totals.paid.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="px-2 sm:px-4">
+              <span className="text-[10px] sm:text-[11px] text-white/70 font-bold uppercase tracking-wider block">Despesas</span>
+              <p className="font-headline-sm text-xs sm:text-base text-white font-bold mt-0.5">
+                R$ {totalExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="pl-2 sm:pl-4">
+              <span className="text-[10px] sm:text-[11px] text-white/70 font-bold uppercase tracking-wider block">A Receber</span>
+              <p className="font-headline-sm text-xs sm:text-base text-amber-300 font-bold mt-0.5">
+                R$ {totals.pending.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* TABELA DE VALORES & PIX DEFINIDOS PELA DIRETORIA */}
-      <div className="w-full rounded-2xl bg-surface-container-lowest p-3.5 sm:p-4 shadow-xs border border-surface-container-high/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <span className="font-label-caps text-[11px] text-navy-deep font-bold uppercase tracking-wider">
-            TABELA OFICIAL DE VALORES & PIX (DIRETORIA)
+      {/* TABELA DE VALORES & PIX */}
+      <section className="w-full rounded-2xl bg-white p-4 sm:p-5 border border-navy-deep/12 shadow-[0_2px_12px_rgba(0,58,117,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <span className="font-label-caps text-[11px] text-on-surface-variant font-bold uppercase tracking-wider">
+            Valores oficiais &amp; chave Pix
           </span>
-          <div className="flex items-center gap-2 flex-wrap text-xs font-semibold text-navy-deep">
-            <span className="bg-surface-container px-2.5 py-1 rounded-lg">
-              Mensalista: <strong>R$ {prices.mensalista},00</strong>
-            </span>
-            <span className="bg-surface-container px-2.5 py-1 rounded-lg">
-              Avulso: <strong>R$ {prices.avulso},00</strong>
-            </span>
-            <span className="bg-red-50 text-red-800 border border-red-200 px-2.5 py-1 rounded-lg">
-              Multa: <strong>R$ {prices.multa},00</strong>
-            </span>
-            <span className="bg-emerald-50 text-emerald-900 border border-emerald-200 px-2.5 py-1 rounded-lg">
-              Pix Oficial: <strong>{pixConfig.pixKey}</strong>
-            </span>
+          <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-xs sm:text-sm font-medium text-on-surface-variant tabular-nums">
+            <span>Mensal <strong className="text-navy-deep">R$ {prices.mensalista},00</strong></span>
+            <span className="text-outline">·</span>
+            <span>Avulso <strong className="text-navy-deep">R$ {prices.avulso},00</strong></span>
+            <span className="text-outline">·</span>
+            <span>Multa <strong className="text-primary-container">R$ {prices.multa},00</strong></span>
           </div>
+          <p className="text-xs text-on-surface-variant truncate">
+            Pix oficial: <strong className="text-navy-deep">{pixConfig.pixKey}</strong>
+          </p>
         </div>
 
         <button
+          type="button"
           onClick={() => {
             setPriceForm(prices);
             setPixForm(pixConfig);
             setIsEditingPrices(true);
           }}
-          className="h-9 px-3.5 rounded-xl bg-navy-deep hover:opacity-95 text-white font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
+          className="min-h-[42px] px-4 rounded-xl bg-navy-deep hover:bg-[#002e5e] text-white font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0"
         >
-          <PixIcon className="w-4 h-4" color="#32BCAD" />
-          <span>VALORES & CHAVE PIX</span>
+          <PixIcon className="w-4 h-4" color="#ffffff" />
+          <span>EDITAR VALORES &amp; PIX</span>
         </button>
-      </div>
+      </section>
 
-      {/* TABS: RECEITAS VS COMPROVANTES VS MULTAS VS DESPESAS */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 p-1 bg-surface-container-high/60 rounded-xl gap-1">
+      {/* ABAS DO COFRE */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 p-1 bg-white rounded-xl border border-navy-deep/12 gap-1 tabular-nums">
         <button
+          type="button"
           onClick={() => setFinView('receitas')}
-          className={`py-2.5 px-2 rounded-lg font-headline-sm text-xs transition-all ${
-            finView === 'receitas' ? 'bg-surface-container-lowest text-navy-deep shadow-sm font-bold' : 'text-on-surface-variant'
+          className={`min-h-[42px] py-2 px-2 rounded-lg font-headline-sm text-xs font-bold tracking-wide transition-colors ${
+            finView === 'receitas' ? 'bg-navy-deep text-white' : 'text-navy-deep hover:bg-surface-container-low'
           }`}
         >
           RECEITAS ({filteredPlayers.length})
         </button>
         <button
+          type="button"
           onClick={() => setFinView('comprovantes')}
-          className={`py-2.5 px-2 rounded-lg font-headline-sm text-xs transition-all flex items-center justify-center gap-1 ${
-            finView === 'comprovantes' ? 'bg-emerald-600 text-white shadow-sm font-bold' : 'text-emerald-800 hover:bg-emerald-500/10 font-semibold'
+          className={`min-h-[42px] py-2 px-2 rounded-lg font-headline-sm text-xs font-bold tracking-wide transition-colors ${
+            finView === 'comprovantes' ? 'bg-navy-deep text-white' : 'text-navy-deep hover:bg-surface-container-low'
           }`}
         >
-          <span>COMPROVANTES ({receipts.length})</span>
+          COMPROVANTES ({receipts.length})
         </button>
         <button
+          type="button"
           onClick={() => setFinView('multas')}
-          className={`py-2.5 px-2 rounded-lg font-headline-sm text-xs transition-all flex items-center justify-center gap-1 ${
-            finView === 'multas' ? 'bg-red-600 text-white shadow-sm font-bold' : 'text-red-700 hover:bg-red-500/10 font-semibold'
+          className={`min-h-[42px] py-2 px-2 rounded-lg font-headline-sm text-xs font-bold tracking-wide transition-colors ${
+            finView === 'multas' ? 'bg-primary-container text-white' : 'text-primary-container hover:bg-primary-container/[0.06]'
           }`}
         >
-          <span>MULTAS ({finedPlayers.length})</span>
+          MULTAS ({finedPlayers.length})
         </button>
         <button
+          type="button"
           onClick={() => setFinView('despesas')}
-          className={`py-2.5 px-2 rounded-lg font-headline-sm text-xs transition-all ${
-            finView === 'despesas' ? 'bg-surface-container-lowest text-navy-deep shadow-sm font-bold' : 'text-on-surface-variant'
+          className={`min-h-[42px] py-2 px-2 rounded-lg font-headline-sm text-xs font-bold tracking-wide transition-colors ${
+            finView === 'despesas' ? 'bg-navy-deep text-white' : 'text-navy-deep hover:bg-surface-container-low'
           }`}
         >
           DESPESAS ({expenses.length})
         </button>
       </div>
 
-      {/* CONTENT: RECEITAS, MULTAS OU DESPESAS */}
+      {/* CONTEÚDO DAS ABAS */}
       {finView === 'receitas' ? (
-        <div className="flex flex-col gap-space-sm">
-          {/* BANNER REGULAMENTO DOS MENSALISTAS (VENCIMENTO DIA 10) */}
+        <div className="flex flex-col gap-3">
+          {/* REGULAMENTO DOS MENSALISTAS */}
           {(() => {
             const allMensalistas = players.filter(p => p.playerType === 'mensalista');
             const paidMensalistas = allMensalistas.filter(p => p.monthlyPaid && p.monthlyPaidMonth === currentMonthKey);
             const pendingMensalistas = allMensalistas.filter(p => !p.monthlyPaid || p.monthlyPaidMonth !== currentMonthKey);
 
             return (
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-surface-container-lowest border border-emerald-500/40 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-navy-deep/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start sm:items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <span className="material-symbols-outlined text-[22px]">calendar_month</span>
+                  <div className="w-10 h-10 rounded-xl bg-navy-deep/8 text-navy-deep flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[21px]">calendar_month</span>
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-950 font-label-md text-[10px] font-bold uppercase tracking-wider">
-                        📅 MENSALISTAS • VENCIMENTO DIA 10
-                      </span>
-                      <span className="text-[11px] font-bold text-emerald-800">
-                        {currentMonthName.toUpperCase()}
-                      </span>
-                    </div>
-                    <h4 className="font-headline-sm text-xs sm:text-sm font-bold text-navy-deep mt-0.5">
-                      {paidMensalistas.length === allMensalistas.length && allMensalistas.length > 0
-                        ? `Todos os ${allMensalistas.length} mensalistas estão com o mês pago!`
-                        : `${pendingMensalistas.length} mensalista(s) em aberto • Prazo de pagamento até 10/${new Date().getMonth() + 1 < 10 ? '0' : ''}${new Date().getMonth() + 1}`}
-                    </h4>
-                    <p className="text-[11px] text-outline leading-snug">
-                      Regra oficial: Pagamento da mensalidade até o <strong>dia 10 de cada mês</strong>. Quando pago, o botão no app some automaticamente para o mensalista.
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant tabular-nums">
+                      Mensalistas · Vencimento dia {MENSALISTA_DUE_DAY} · {currentMonthName}
                     </p>
+                    <h4 className="font-headline-sm text-sm font-bold text-navy-deep mt-0.5 tabular-nums">
+                      {paidMensalistas.length === allMensalistas.length && allMensalistas.length > 0
+                        ? `Todos os ${allMensalistas.length} mensalistas estão em dia!`
+                        : `${pendingMensalistas.length} mensalista(s) em aberto neste mês`}
+                    </h4>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleMarkAllMensalistasPaid}
-                    disabled={isSyncingMensalistas}
-                    className="w-full sm:w-auto min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-surface-container text-emerald-900 border border-emerald-300 font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
-                    title="Confirmar todos os mensalistas como pagos neste mês"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-emerald-700">done_all</span>
-                    <span>
-                      {isSyncingMensalistas
-                        ? 'Atualizando...'
-                        : mensalistasSyncSuccess
-                          ? 'Todos Pagos! ✓'
-                          : 'Marcar Todos Pagos'}
-                    </span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleMarkAllMensalistasPaid}
+                  disabled={isSyncingMensalistas}
+                  className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-navy-deep border border-navy-deep/15 font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0"
+                  title="Confirmar todos os mensalistas como pagos neste mês"
+                >
+                  <span className="material-symbols-outlined text-[16px]">done_all</span>
+                  <span>
+                    {isSyncingMensalistas
+                      ? 'Atualizando...'
+                      : mensalistasSyncSuccess
+                        ? 'Todos Pagos!'
+                        : 'Marcar Todos Pagos'}
+                  </span>
+                </button>
               </div>
             );
           })()}
 
-          {/* Subfilter */}
-          <div className="flex gap-2">
+          {/* Subfiltro */}
+          <div className="flex gap-1.5">
             {(['todos', 'pendentes', 'pagos'] as const).map(f => (
               <button
                 key={f}
+                type="button"
                 onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 rounded-full font-label-md text-label-md uppercase font-semibold ${
-                  filter === f ? 'bg-navy-deep text-on-secondary' : 'bg-surface-container-lowest text-navy-deep hover:bg-surface-container-high'
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-xl font-label-md text-xs font-bold uppercase tracking-wide transition-colors ${
+                  filter === f
+                    ? 'bg-navy-deep text-white'
+                    : 'bg-white text-navy-deep border border-navy-deep/12 hover:bg-surface-container-low'
                 }`}
               >
                 {f === 'todos' ? 'Todos' : f === 'pendentes' ? 'Pendentes' : 'Pagos'}
@@ -451,7 +460,7 @@ const Finance: React.FC<{ players: Player[], currentUser: any, match: Match | nu
             ))}
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="w-full rounded-2xl bg-white border border-navy-deep/12 shadow-[0_2px_12px_rgba(0,58,117,0.04)] overflow-hidden divide-y divide-navy-deep/8">
             {filteredPlayers.map(player => {
               const isExempt = checkIsExempt(player);
               const isPaid = checkIsPlayerPaid(player);
@@ -459,53 +468,45 @@ const Finance: React.FC<{ players: Player[], currentUser: any, match: Match | nu
               const amount = isExempt ? 0 : (isMensal ? prices.mensalista : prices.avulso);
 
               return (
-                <div 
+                <div
                   key={player.id}
-                  className="p-space-sm rounded-xl bg-surface-container-lowest shadow-sm flex items-center justify-between gap-3 border border-surface-container-high/40"
+                  className="p-3.5 flex items-center justify-between gap-3 hover:bg-surface-container-low/40 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container">
+                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container border border-navy-deep/10">
                       <img src={player.photoUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h4 className="font-headline-sm text-headline-sm text-navy-deep break-words">
+                      <h4 className="font-headline-sm text-sm text-navy-deep font-bold truncate">
                         {player.name}
                       </h4>
-                      <p className="font-body-sm text-body-sm text-outline break-words">
-                        {player.position} • {isMensal ? (
+                      <p className="font-body-sm text-xs text-on-surface-variant break-words tabular-nums">
+                        {player.position} · {isMensal ? (
                           isPaid ? (
-                            <span className="font-semibold text-emerald-800">
-                              Mensalista • Mês Pago ✓
-                            </span>
+                            <span className="font-semibold text-emerald-700">Mensalista · Mês pago</span>
                           ) : (
-                            <span className="font-semibold text-amber-800">
-                              Mensalista • Aberto (Vencimento até 10/10)
-                            </span>
+                            <span className="font-semibold text-amber-800">Mensalista · Vencimento dia {MENSALISTA_DUE_DAY}</span>
                           )
                         ) : isExempt ? (
                           'Avulso (Isento)'
                         ) : isPaid ? (
                           'Avulso'
                         ) : checkPaymentDeadline(match).isPastDeadline ? (
-                          <span className="font-semibold text-red-700">
-                            Avulso • Prazo encerrado (18h da véspera)
-                          </span>
+                          <span className="font-semibold text-primary-container">Avulso · Prazo encerrado (18h)</span>
                         ) : (
-                          <span className="font-semibold text-amber-800">
-                            Avulso • Pagamento até 18h da véspera
-                          </span>
+                          <span className="font-semibold text-amber-800">Avulso · Até 18h da véspera</span>
                         )}
                       </p>
                       {player.lastReceiptSummary && isPaid && (
-                        <p className="text-[11px] text-emerald-700 font-semibold mt-0.5 truncate">
-                          ✓ Comprovante: {player.lastReceiptSummary}
+                        <p className="text-[11px] text-emerald-700 font-medium mt-0.5 truncate">
+                          Comprovante: {player.lastReceiptSummary}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-headline-sm text-headline-sm text-navy-deep">
+                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                    <span className="hidden sm:inline font-headline-sm text-sm text-navy-deep font-bold">
                       {isExempt ? 'ISENTO' : `R$ ${amount},00`}
                     </span>
 
@@ -513,22 +514,25 @@ const Finance: React.FC<{ players: Player[], currentUser: any, match: Match | nu
                       <button
                         type="button"
                         onClick={() => setSelectedPlayerForPix(player)}
-                        className="px-2.5 py-1 rounded-lg bg-[#32BCAD]/15 hover:bg-[#32BCAD]/25 text-navy-deep border border-[#32BCAD]/30 transition-all active:scale-95 flex items-center gap-1 font-label-md text-[11px] font-bold"
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container text-navy-deep border border-navy-deep/12 transition-colors active:scale-95 flex items-center gap-1 font-label-md text-[11px] font-bold"
                         title="Abrir QR Code Pix ou enviar comprovante deste atleta"
                       >
-                        <PixIcon className="w-3.5 h-3.5" color="#32BCAD" />
+                        <PixIcon className="w-3.5 h-3.5" color="#003a75" />
                         <span>Pix</span>
                       </button>
                     )}
 
                     <button
+                      type="button"
                       onClick={() => !isExempt && togglePaymentStatus(player)}
                       disabled={isExempt || loadingId === player.id}
-                      className={`px-2.5 py-1 rounded-full font-label-md text-[11px] font-bold uppercase transition-all ${
-                        isPaid ? 'bg-tertiary-fixed text-on-tertiary-fixed' : 'bg-error-container text-on-error-container hover:opacity-80'
+                      className={`min-h-[36px] px-2.5 py-1 rounded-lg font-label-md text-[10px] font-bold uppercase tracking-wide transition-colors ${
+                        isPaid
+                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                          : 'bg-primary-container/10 text-primary-container border border-primary-container/25 hover:bg-primary-container/15'
                       }`}
                     >
-                      {isPaid ? 'PAGO' : 'PENDENTE'}
+                      {isPaid ? 'Pago' : 'Pendente'}
                     </button>
                   </div>
                 </div>
@@ -537,182 +541,188 @@ const Finance: React.FC<{ players: Player[], currentUser: any, match: Match | nu
           </div>
         </div>
       ) : finView === 'comprovantes' ? (
-        /* CONTENT: COMPROVANTES ENVIADOS E VALIDADOS AUTOMATICAMENTE */
         <div className="flex flex-col gap-2.5">
           {receipts.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-surface-container-high/40 text-center flex flex-col items-center gap-2">
-              <span className="material-symbols-outlined text-emerald-600 text-[32px]">receipt_long</span>
+            <div className="p-8 rounded-2xl bg-white border border-navy-deep/12 text-center flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-navy-deep/50 text-[32px]">receipt_long</span>
               <h4 className="font-headline-sm text-sm text-navy-deep font-bold">
-                Nenhum Comprovante Enviado Ainda
+                Nenhum comprovante enviado ainda
               </h4>
-              <p className="font-body-sm text-xs text-outline max-w-sm">
-                Quando os atletas enviarem ou compartilharem o comprovante Pix direto pelo app, a validação automática e a imagem do comprovante aparecerão aqui.
+              <p className="font-body-sm text-xs text-on-surface-variant max-w-sm">
+                Quando os atletas enviarem comprovantes Pix pelo app, a validação e a imagem aparecerão aqui.
               </p>
             </div>
           ) : (
-            receipts.map((rec) => (
-              <div
-                key={rec.id}
-                className="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-emerald-300/60"
-              >
-                <div className="flex items-start sm:items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container border border-emerald-300">
-                    <img
-                      src={rec.playerPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(rec.playerName)}&background=003a75&color=fff`}
-                      alt={rec.playerName}
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <h4 className="font-headline-sm text-sm text-navy-deep font-bold">
-                        {rec.playerName}
-                      </h4>
-                      <span className="text-[11px] font-bold text-emerald-700">
-                        · Validado Automaticamente ✓
-                      </span>
+            <div className="w-full rounded-2xl bg-white border border-navy-deep/12 shadow-[0_2px_12px_rgba(0,58,117,0.04)] overflow-hidden divide-y divide-navy-deep/8">
+              {receipts.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container border border-navy-deep/10">
+                      <img
+                        src={rec.playerPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(rec.playerName)}&background=003a75&color=fff`}
+                        alt={rec.playerName}
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
                     </div>
-                    <p className="text-xs text-outline mt-0.5">
-                      {rec.bankName ? `${rec.bankName} · ` : ''}
-                      {rec.receiptDate || new Date(rec.createdAt).toLocaleDateString('pt-BR')}
-                      {rec.receiptTime ? ` às ${rec.receiptTime}` : ''}
-                      {rec.transactionId ? ` · ID: ${rec.transactionId.slice(0, 12)}` : ''}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="font-headline-sm text-sm text-navy-deep font-bold">
+                          {rec.playerName}
+                        </h4>
+                        <span className="text-[11px] font-semibold text-emerald-700">
+                          · Validado
+                        </span>
+                      </div>
+                      <p className="text-xs text-on-surface-variant mt-0.5 tabular-nums">
+                        {rec.bankName ? `${rec.bankName} · ` : ''}
+                        {rec.receiptDate || new Date(rec.createdAt).toLocaleDateString('pt-BR')}
+                        {rec.receiptTime ? ` às ${rec.receiptTime}` : ''}
+                        {rec.transactionId ? ` · ID: ${rec.transactionId.slice(0, 12)}` : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 shrink-0 tabular-nums">
+                    <span className="font-headline-sm text-sm font-bold text-emerald-700">
+                      R$ {Number(rec.extractedAmount || rec.expectedAmount || 0).toFixed(2)}
+                    </span>
+
+                    {rec.receiptPreviewUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewReceipt(rec)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-navy-deep hover:bg-[#002e5e] text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">visibility</span>
+                        <span>Ver</span>
+                      </button>
+                    )}
                   </div>
                 </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : finView === 'multas' ? (
+        <div className="flex flex-col gap-2.5">
+          {finedPlayers.length === 0 ? (
+            <div className="p-8 rounded-2xl bg-white border border-navy-deep/12 text-center flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-emerald-600 text-[32px]">verified</span>
+              <h4 className="font-headline-sm text-sm text-navy-deep font-bold">
+                Nenhuma multa pendente
+              </h4>
+              <p className="font-body-sm text-xs text-on-surface-variant max-w-sm">
+                Atletas que confirmaram presença e faltaram ou desistiram após as 18h da véspera aparecem aqui automaticamente.
+              </p>
+            </div>
+          ) : (
+            <div className="w-full rounded-2xl bg-white border border-navy-deep/12 shadow-[0_2px_12px_rgba(0,58,117,0.04)] overflow-hidden divide-y divide-navy-deep/8">
+              {finedPlayers.map(player => {
+                const fineVal = player.fineAmount || prices.multa || 20;
+                const reason = player.fineReason || (player.hasNoShowFine ? 'Colocou o nome na lista e não compareceu à pelada (Falta / W.O.)' : 'Retirada de nome após as 18h da véspera');
+                return (
+                  <div
+                    key={player.id}
+                    className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container border border-primary-container/30">
+                        <img src={player.photoUrl} alt={player.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-headline-sm text-sm text-navy-deep font-bold">
+                            {player.name}
+                          </h4>
+                          <span className="text-[11px] font-bold text-primary-container tabular-nums">
+                            R$ {fineVal},00
+                          </span>
+                        </div>
+                        <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
+                          {reason}
+                        </p>
+                      </div>
+                    </div>
 
-                <div className="flex items-center justify-end gap-2 shrink-0">
-                  <span className="font-headline-sm text-sm font-bold text-emerald-700">
-                    R$ {Number(rec.extractedAmount || rec.expectedAmount || 0).toFixed(2)}
+                    {isUserAdmin && (
+                      <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPlayerForPix(player)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-navy-deep hover:bg-[#002e5e] text-white text-xs font-bold transition-all active:scale-95 flex items-center gap-1"
+                          title="Gerar cobrança Pix exclusiva da multa para o atleta"
+                        >
+                          <PixIcon className="w-3.5 h-3.5" color="#ffffff" />
+                          <span>Pix</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleClearPlayerFine(player, false)}
+                          disabled={loadingId === player.id}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-primary-container hover:bg-[#c80510] text-white text-xs font-bold transition-all active:scale-95"
+                          title="Confirmar pagamento da multa"
+                        >
+                          Receber
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleClearPlayerFine(player, true)}
+                          disabled={loadingId === player.id}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-navy-deep border border-navy-deep/12 text-xs font-bold transition-all active:scale-95"
+                          title="Isentar multa e remover suplência"
+                        >
+                          Isentar
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="w-full rounded-2xl bg-white border border-navy-deep/12 shadow-[0_2px_12px_rgba(0,58,117,0.04)] overflow-hidden divide-y divide-navy-deep/8">
+          {expenses.length === 0 ? (
+            <div className="p-8 text-center text-sm text-on-surface-variant">
+              Nenhuma despesa registrada nesta temporada.
+            </div>
+          ) : (
+            expenses.map(expense => (
+              <div
+                key={expense.id}
+                className="p-3.5 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <h4 className="font-headline-sm text-sm text-navy-deep font-bold truncate">{expense.description}</h4>
+                  <p className="font-body-sm text-xs text-on-surface-variant">{expense.category}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                  <span className="font-headline-sm text-sm font-bold text-primary-container">
+                    - R$ {expense.amount.toFixed(2)}
                   </span>
-
-                  {rec.receiptPreviewUrl && (
+                  {isUserAdmin && (
                     <button
                       type="button"
-                      onClick={() => setPreviewReceipt(rec)}
-                      className="px-3 py-1.5 rounded-lg bg-navy-deep hover:opacity-95 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
+                      onClick={async () => {
+                        if (confirm("Excluir esta despesa?")) {
+                          await deleteDoc(doc(db, "expenses", expense.id));
+                        }
+                      }}
+                      className="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-primary-container hover:bg-primary-container/[0.06] transition-colors"
+                      title="Excluir despesa"
                     >
-                      <span className="material-symbols-outlined text-[15px]">visibility</span>
-                      <span>Ver Comprovante</span>
+                      <span className="material-symbols-outlined text-[18px]">delete</span>
                     </button>
                   )}
                 </div>
               </div>
             ))
           )}
-        </div>
-      ) : finView === 'multas' ? (
-        /* CONTENT: MULTAS POR FALTA OU DESISTÊNCIA APÓS AS 18H */
-        <div className="flex flex-col gap-2.5">
-          {finedPlayers.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-surface-container-lowest border border-surface-container-high/40 text-center flex flex-col items-center gap-2">
-              <span className="material-symbols-outlined text-emerald-600 text-[32px]">verified</span>
-              <h4 className="font-headline-sm text-sm text-navy-deep font-bold">
-                Nenhuma Multa Pendente
-              </h4>
-              <p className="font-body-sm text-xs text-outline max-w-sm">
-                Quando a pelada é encerrada, os atletas que colocaram o nome na lista e não compareceram aparecem aqui automaticamente.
-              </p>
-            </div>
-          ) : (
-            finedPlayers.map(player => {
-              const fineVal = player.fineAmount || prices.multa || 20;
-              const reason = player.fineReason || (player.hasNoShowFine ? 'Colocou o nome na lista e não compareceu à pelada (Falta / W.O.)' : 'Retirada de nome após as 18h da véspera');
-              return (
-                <div
-                  key={player.id}
-                  className="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-red-300/60"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container border border-red-300">
-                      <img src={player.photoUrl} alt={player.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <h4 className="font-headline-sm text-headline-sm text-navy-deep font-bold">
-                          {player.name}
-                        </h4>
-                        <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold uppercase">
-                          🚨 Multa Pendente
-                        </span>
-                      </div>
-                      <p className="text-xs text-red-700 font-medium mt-0.5">
-                        {reason}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap">
-                    <span className="font-headline-sm text-sm font-bold text-red-700">
-                      R$ {fineVal},00
-                    </span>
-
-                    {isUserAdmin && (
-                      <>
-                        <button
-                          onClick={() => setSelectedPlayerForPix(player)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#32BCAD] hover:bg-[#28a99b] text-white text-[11px] font-bold uppercase transition-all active:scale-95 flex items-center gap-1 shadow-xs"
-                          title="Gerar cobrança Pix exclusiva da multa para o atleta"
-                        >
-                          <PixIcon className="w-3.5 h-3.5" color="#ffffff" />
-                          <span>Pix Multa</span>
-                        </button>
-                        <button
-                          onClick={() => handleClearPlayerFine(player, false)}
-                          disabled={loadingId === player.id}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold uppercase transition-all active:scale-95"
-                          title="Confirmar pagamento da multa"
-                        >
-                          Receber Multa
-                        </button>
-                        <button
-                          onClick={() => handleClearPlayerFine(player, true)}
-                          disabled={loadingId === player.id}
-                          className="px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-navy-deep text-[11px] font-bold uppercase transition-all active:scale-95"
-                          title="Isentar multa e remover suplência"
-                        >
-                          Isentar
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      ) : (
-        /* CONTENT: DESPESAS */
-        <div className="flex flex-col gap-2">
-          {expenses.map(expense => (
-            <div 
-              key={expense.id}
-              className="p-space-sm rounded-xl bg-surface-container-lowest shadow-sm flex items-center justify-between border border-surface-container-high/40"
-            >
-              <div>
-                <h4 className="font-headline-sm text-headline-sm text-navy-deep">{expense.description}</h4>
-                <p className="font-body-sm text-body-sm text-outline">{expense.category}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-headline-sm text-headline-sm text-error">
-                  - R$ {expense.amount.toFixed(2)}
-                </span>
-                {isUserAdmin && (
-                  <button 
-                    onClick={async () => {
-                      if (confirm("Excluir esta despesa?")) {
-                        await deleteDoc(doc(db, "expenses", expense.id));
-                      }
-                    }}
-                    className="text-outline hover:text-error p-1"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">delete</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
         </div>
       )}
 

@@ -10,6 +10,7 @@ import {
   createPitchTextures,
   createBallTextures,
   createCroatiaBoardTexture,
+  createGoalNetTexture,
   createSoftParticleTexture,
   createProceduralStadiumHDRI,
 } from './proceduralTextures.ts';
@@ -342,16 +343,16 @@ function createJerseyTexture(team: 'red' | 'blue', isGK: boolean): THREE.CanvasT
     const s = 32;
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 4; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? '#e30613' : '#f8fafc';
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#cc0816' : '#e2e8f0';
         ctx.fillRect(c * s, r * s, s, s);
       }
     }
   } else {
-    ctx.fillStyle = '#003a75';
+    ctx.fillStyle = '#002e66';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#3b82f6';
     ctx.fillRect(0, 48, 128, 22);
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(0, 70, 128, 8);
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -381,6 +382,7 @@ function buildCompositePlayer(
     head: THREE.SphereGeometry;
     hair: THREE.SphereGeometry;
     eye: THREE.SphereGeometry;
+    contactShadow: THREE.CircleGeometry;
   },
   matsToDispose: THREE.Material[]
 ): RiggedPlayer {
@@ -388,24 +390,39 @@ function buildCompositePlayer(
 
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.1 });
   const sockMat = new THREE.MeshStandardMaterial({
-    color: def.isGK ? 0x0f172a : def.team === 'red' ? 0xf8fafc : 0xe2e8f0,
-    roughness: 0.85,
+    color: def.isGK ? 0x0f172a : def.team === 'red' ? 0xe5e9ee : 0xcbd5e1,
+    roughness: 0.86,
+    envMapIntensity: 0.25,
   });
   const shortsMat = new THREE.MeshStandardMaterial({
-    color: def.isGK ? 0x1e293b : def.team === 'red' ? 0xf8fafc : 0x0b2545,
-    roughness: 0.78,
+    color: def.isGK ? 0x1e293b : def.team === 'red' ? 0xe5e9ee : 0x0a2540,
+    roughness: 0.8,
+    envMapIntensity: 0.25,
   });
   const jerseyMat = new THREE.MeshPhysicalMaterial({
     map: jerseyTex,
-    roughness: 0.62,
-    metalness: 0.05,
-    sheen: 0.45,
-    sheenRoughness: 0.6,
+    roughness: 0.72,
+    metalness: 0.02,
+    sheen: 0.22,
+    sheenRoughness: 0.75,
+    envMapIntensity: 0.25,
   });
-  const skinMat = new THREE.MeshStandardMaterial({ color: def.skin, roughness: 0.58 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: def.hair, roughness: 0.9 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: def.skin, roughness: 0.62, envMapIntensity: 0.25 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: def.hair, roughness: 0.92, envMapIntensity: 0.15 });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-  matsToDispose.push(bootMat, sockMat, shortsMat, jerseyMat, skinMat, hairMat, eyeMat);
+  const shadowDiscMat = new THREE.MeshBasicMaterial({
+    color: 0x03190c,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+  });
+  matsToDispose.push(bootMat, sockMat, shortsMat, jerseyMat, skinMat, hairMat, eyeMat, shadowDiscMat);
+
+  // Sombra de contato direta no gramado (planta o bonequinho firmemente no campo)
+  const contactShadow = new THREE.Mesh(sharedGeos.contactShadow, shadowDiscMat);
+  contactShadow.rotation.x = -Math.PI / 2;
+  contactShadow.position.y = 0.018;
+  group.add(contactShadow);
 
   // Pernas articuladas (pivô no quadril, pés pousando exatamente em y = 0)
   const makeLeg = (xOff: number) => {
@@ -469,16 +486,18 @@ function buildCompositePlayer(
   eyeR.position.set(0.08, 1.67, 0.21);
   group.add(eyeL, eyeR);
 
-  group.scale.setScalar(1.08);
+  group.scale.setScalar(1.06);
   return { id: def.id, def, group, leftLeg, rightLeg, leftArm, rightArm };
 }
 
 function buildGoalFrame(xPos: number, dirSign: number, mat: THREE.Material, netMat: THREE.Material) {
   const g = new THREE.Group();
   g.position.set(xPos, 0, 0);
-  const postGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.9, 10);
-  const barGeo = new THREE.CylinderGeometry(0.08, 0.08, 4.0, 10);
-  const depthGeo = new THREE.BoxGeometry(1.1, 1.85, 3.9);
+  const postGeo = new THREE.CylinderGeometry(0.075, 0.075, 1.9, 10);
+  const barGeo = new THREE.CylinderGeometry(0.075, 0.075, 4.0, 10);
+  const backGeo = new THREE.PlaneGeometry(3.9, 1.88);
+  const topGeo = new THREE.PlaneGeometry(1.05, 3.9);
+  const sideGeo = new THREE.PlaneGeometry(1.05, 1.88);
 
   const p1 = new THREE.Mesh(postGeo, mat);
   p1.position.set(0, 0.95, -1.95);
@@ -491,11 +510,27 @@ function buildGoalFrame(xPos: number, dirSign: number, mat: THREE.Material, netM
   bar.position.set(0, 1.9, 0);
   bar.castShadow = true;
 
-  const net = new THREE.Mesh(depthGeo, netMat);
-  net.position.set(dirSign * 0.56, 0.93, 0);
+  // Rede aberta na frente (fundo + teto + laterais com textura quadriculada alpha)
+  const net = new THREE.Group();
+  net.position.set(dirSign * 0.54, 0, 0);
 
+  const backMesh = new THREE.Mesh(backGeo, netMat);
+  backMesh.position.set(dirSign * 0.52, 0.94, 0);
+  backMesh.rotation.y = dirSign > 0 ? -Math.PI / 2 : Math.PI / 2;
+
+  const topMesh = new THREE.Mesh(topGeo, netMat);
+  topMesh.position.set(0, 1.88, 0);
+  topMesh.rotation.x = Math.PI / 2;
+
+  const leftSide = new THREE.Mesh(sideGeo, netMat);
+  leftSide.position.set(0, 0.94, -1.95);
+
+  const rightSide = new THREE.Mesh(sideGeo, netMat);
+  rightSide.position.set(0, 0.94, 1.95);
+
+  net.add(backMesh, topMesh, leftSide, rightSide);
   g.add(p1, p2, bar, net);
-  return { group: g, net, geometries: [postGeo, barGeo, depthGeo] };
+  return { group: g, net, geometries: [postGeo, barGeo, backGeo, topGeo, sideGeo] };
 }
 
 function buildFloodlightTower(
@@ -577,7 +612,7 @@ export const LiveMiniPitch3D: React.FC = () => {
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.96;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.75));
     renderer.setSize(width, height, false);
     renderer.domElement.style.width = '100%';
@@ -592,8 +627,8 @@ export const LiveMiniPitch3D: React.FC = () => {
     const disposables: { dispose: () => void }[] = [];
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x162947);
-    scene.fog = new THREE.FogExp2(0x1c314f, 0.016);
+    scene.background = new THREE.Color(0x0b1f3a);
+    scene.fog = new THREE.FogExp2(0x102744, 0.014);
 
     // Céu HDRI procedural -> ilumina metais, bola, camisas e gramado úmido
     const envTex = createProceduralStadiumHDRI(renderer);
@@ -607,16 +642,16 @@ export const LiveMiniPitch3D: React.FC = () => {
     scene.add(skyDome);
     disposables.push(skyGeo, skyMat);
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.2, 180);
-    camera.position.set(0, 12.2, 20.6);
-    camera.lookAt(0, 0.2, 0.4);
+    const camera = new THREE.PerspectiveCamera(37, width / height, 0.2, 180);
+    camera.position.set(0, 10.6, 17.6);
+    camera.lookAt(0, 0.35, -0.3);
 
-    // Iluminação quente/fria de estádio (≤ 3 shadow casters)
-    const hemiLight = new THREE.HemisphereLight(0x9bc5ff, 0x164a2e, 0.92);
+    // Iluminação quente/fria equilibrada de estádio (evita estouro branco no bloom!)
+    const hemiLight = new THREE.HemisphereLight(0x8ec5ff, 0x0e3d22, 0.62);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffdfb0, 2.5);
-    keyLight.position.set(-14, 18, 11);
+    const keyLight = new THREE.DirectionalLight(0xffe0b2, 1.85);
+    keyLight.position.set(-12, 17, 10);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.left = -16;
@@ -629,23 +664,39 @@ export const LiveMiniPitch3D: React.FC = () => {
     keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.95);
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.65);
     rimLight.position.set(12, 9, -15);
     scene.add(rimLight);
 
-    // Terreno amplo ao redor do campo (evita caixa flutuando no vazio)
+    // Terreno amplo de grama escura ao redor da arena (integra o campo ao horizonte)
     const groundGeo = new THREE.PlaneGeometry(160, 160);
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x0f3b27,
+      color: 0x0b3320,
       roughness: 0.94,
       metalness: 0.02,
+      envMapIntensity: 0.2,
     });
     const groundMesh = new THREE.Mesh(groundGeo, groundMat);
     groundMesh.rotation.x = -Math.PI / 2;
-    groundMesh.position.y = -0.04;
+    groundMesh.position.y = -0.05;
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
     disposables.push(groundGeo, groundMat);
+
+    // Moldura externa sutil de gramado sintético escuro ao redor do campo principal
+    const surroundGeo = new THREE.PlaneGeometry(PITCH_W + 4.4, PITCH_D + 3.8);
+    const surroundMat = new THREE.MeshStandardMaterial({
+      color: 0x0e4727,
+      roughness: 0.9,
+      metalness: 0.02,
+      envMapIntensity: 0.25,
+    });
+    const surroundMesh = new THREE.Mesh(surroundGeo, surroundMat);
+    surroundMesh.rotation.x = -Math.PI / 2;
+    surroundMesh.position.y = -0.02;
+    surroundMesh.receiveShadow = true;
+    scene.add(surroundMesh);
+    disposables.push(surroundGeo, surroundMat);
 
     // Gramado principal com Ruído Procedural + Normal Map + Roughness Map
     const pitchTextures = createPitchTextures(maxAnisotropy, isSoftwareGl ? 256 : 512);
@@ -654,11 +705,11 @@ export const LiveMiniPitch3D: React.FC = () => {
     const pitchMat = new THREE.MeshStandardMaterial({
       map: pitchTextures.albedoMap,
       normalMap: pitchTextures.normalMap,
-      normalScale: new THREE.Vector2(1.05, 1.05),
+      normalScale: new THREE.Vector2(0.85, 0.85),
       roughnessMap: pitchTextures.roughnessMap,
       roughness: 1.0, // multiplicado pela roughnessMap linear
-      metalness: 0.06,
-      envMapIntensity: 1.15,
+      metalness: 0.03,
+      envMapIntensity: 0.36,
     });
     const pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
     pitchMesh.rotation.x = -Math.PI / 2;
@@ -666,93 +717,125 @@ export const LiveMiniPitch3D: React.FC = () => {
     scene.add(pitchMesh);
     disposables.push(pitchGeo, pitchMat);
 
-    // Reflexo Planar na pista/avental úmido frontal do estádio
+    // Reflexo Planar elegante e integrado na faixa frontal úmida da lateral
     let reflectorObj: Reflector | THREE.Mesh | null = null;
-    const apronGeo = new THREE.PlaneGeometry(PITCH_W + 6, 4.2);
+    const apronGeo = new THREE.PlaneGeometry(PITCH_W + 2.2, 1.85);
     if (!isSoftwareGl) {
       const mirror = new Reflector(apronGeo, {
         clipBias: 0.004,
         textureWidth: Math.min(512, Math.floor(width * 0.75)),
-        textureHeight: Math.min(256, Math.floor(height * 0.5)),
-        color: 0x3b4d66,
+        textureHeight: Math.min(180, Math.floor(height * 0.35)),
+        color: 0x365249,
       });
       mirror.rotation.x = -Math.PI / 2;
-      mirror.position.set(0, -0.015, PITCH_D / 2 + 2.1);
+      mirror.position.set(0, -0.008, PITCH_D / 2 + 0.94);
       scene.add(mirror);
       reflectorObj = mirror;
     } else {
       const mirrorFallbackMat = new THREE.MeshPhysicalMaterial({
-        color: 0x1a2a40,
-        roughness: 0.08,
-        metalness: 0.85,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-        envMapIntensity: 1.6,
+        color: 0x163329,
+        roughness: 0.14,
+        metalness: 0.75,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.12,
+        envMapIntensity: 0.9,
       });
       const fallback = new THREE.Mesh(apronGeo, mirrorFallbackMat);
       fallback.rotation.x = -Math.PI / 2;
-      fallback.position.set(0, -0.015, PITCH_D / 2 + 2.1);
+      fallback.position.set(0, -0.008, PITCH_D / 2 + 0.94);
       scene.add(fallback);
       reflectorObj = fallback;
       disposables.push(mirrorFallbackMat);
     }
     disposables.push(apronGeo);
 
-    // Camada úmida sutil semi-transparente sobre o reflexo planar (efeito pista molhada de estádio)
+    // Filme úmido sutil esmeralda-ardósia sobre o reflexo planar
     const sheenMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1a2e,
+      color: 0x0c2c22,
       transparent: true,
-      opacity: 0.42,
-      roughness: 0.25,
-      metalness: 0.2,
+      opacity: 0.48,
+      roughness: 0.22,
+      metalness: 0.15,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
     const sheenOverlay = new THREE.Mesh(apronGeo, sheenMat);
     sheenOverlay.rotation.x = -Math.PI / 2;
-    sheenOverlay.position.set(0, 0.005, PITCH_D / 2 + 2.1);
+    sheenOverlay.position.set(0, 0.004, PITCH_D / 2 + 0.94);
     scene.add(sheenOverlay);
     disposables.push(sheenMat);
 
-    // Placa LED quadriculada Croácia no fundo
+    // Placa LED quadriculada Croácia no fundo (nítida e SEM estourar no bloom)
     const boardTex = createCroatiaBoardTexture(maxAnisotropy);
-    const boardGeo = new THREE.BoxGeometry(PITCH_W + 1.2, 1.35, 0.24);
+    const boardGeo = new THREE.BoxGeometry(PITCH_W + 0.8, 1.55, 0.24);
     const boardMat = new THREE.MeshStandardMaterial({
       map: boardTex,
       emissiveMap: boardTex,
       emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.55,
-      roughness: 0.22,
-      metalness: 0.3,
+      emissiveIntensity: 0.26,
+      roughness: 0.45,
+      metalness: 0.15,
+      envMapIntensity: 0.2,
     });
     const backBoard = new THREE.Mesh(boardGeo, boardMat);
-    backBoard.position.set(0, 0.68, -PITCH_D / 2 - 0.55);
+    backBoard.position.set(0, 0.78, -PITCH_D / 2 - 0.55);
     scene.add(backBoard);
     disposables.push(boardTex, boardGeo, boardMat);
 
-    // Traves 3D com rede que balança no gol
+    // Arquibancada / cobertura baixa aconchegante de arena society atrás da placa
+    const standBaseGeo = new THREE.BoxGeometry(PITCH_W + 4, 1.1, 2.2);
+    const standRoofGeo = new THREE.BoxGeometry(PITCH_W + 4.8, 0.18, 2.6);
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x10233a, roughness: 0.8, metalness: 0.25, envMapIntensity: 0.25 });
+    const standBase = new THREE.Mesh(standBaseGeo, standMat);
+    standBase.position.set(0, 0.55, -PITCH_D / 2 - 2.3);
+    const standRoof = new THREE.Mesh(standRoofGeo, standMat);
+    standRoof.position.set(0, 2.8, -PITCH_D / 2 - 2.5);
+    standRoof.rotation.x = 0.08;
+    scene.add(standBase, standRoof);
+    disposables.push(standBaseGeo, standRoofGeo, standMat);
+
+    // Pontinhos de luz quente sob a cobertura da Granja (clima de arena viva!)
+    const stringCount = 18;
+    const stringGeo = new THREE.SphereGeometry(0.085, 6, 6);
+    const stringMat = new THREE.MeshBasicMaterial({ color: 0xffc861, toneMapped: false });
+    const stringLights = new THREE.InstancedMesh(stringGeo, stringMat, stringCount);
+    const sDummy = new THREE.Object3D();
+    for (let i = 0; i < stringCount; i++) {
+      const x = -PITCH_W / 2 - 0.6 + (i / (stringCount - 1)) * (PITCH_W + 1.2);
+      sDummy.position.set(x, 2.52, -PITCH_D / 2 - 1.45);
+      sDummy.updateMatrix();
+      stringLights.setMatrixAt(i, sDummy.matrix);
+    }
+    stringLights.instanceMatrix.needsUpdate = true;
+    scene.add(stringLights);
+    disposables.push(stringGeo, stringMat);
+
+    // Traves 3D com rede quadriculada alpha (sem diagonais wireframe!)
     const postMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf8fafc,
-      roughness: 0.2,
-      metalness: 0.55,
-      clearcoat: 0.8,
+      color: 0xeaf0f6,
+      roughness: 0.28,
+      metalness: 0.4,
+      clearcoat: 0.6,
+      envMapIntensity: 0.45,
     });
-    const netMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      wireframe: true,
+    const goalNetTex = createGoalNetTexture(maxAnisotropy);
+    const netMat = new THREE.MeshBasicMaterial({
+      map: goalNetTex,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      depthWrite: false,
     });
     const leftGoal = buildGoalFrame(-PITCH_W / 2 + 1.3, -1, postMat, netMat);
     const rightGoal = buildGoalFrame(PITCH_W / 2 - 1.3, 1, postMat, netMat);
     scene.add(leftGoal.group, rightGoal.group);
-    disposables.push(postMat, netMat, ...leftGoal.geometries, ...rightGoal.geometries);
+    disposables.push(postMat, goalNetTex, netMat, ...leftGoal.geometries, ...rightGoal.geometries);
 
     // Bandeirinhas de escanteio
-    const flagPoleGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.95, 6);
-    const flagGeo = new THREE.PlaneGeometry(0.45, 0.28);
-    const flagMat = new THREE.MeshStandardMaterial({ color: 0xe30613, side: THREE.DoubleSide, roughness: 0.7 });
+    const flagPoleGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.92, 6);
+    const flagGeo = new THREE.PlaneGeometry(0.45, 0.26);
+    const flagMat = new THREE.MeshStandardMaterial({ color: 0xd90429, side: THREE.DoubleSide, roughness: 0.75, envMapIntensity: 0.2 });
     const flagMeshes: THREE.Mesh[] = [];
     for (const [fx, fz] of [
       [-PITCH_W / 2 + 1.3, -PITCH_D / 2 + 0.9],
@@ -761,23 +844,23 @@ export const LiveMiniPitch3D: React.FC = () => {
       [PITCH_W / 2 - 1.3, PITCH_D / 2 - 0.9],
     ]) {
       const pole = new THREE.Mesh(flagPoleGeo, postMat);
-      pole.position.set(fx, 0.48, fz);
+      pole.position.set(fx, 0.46, fz);
       const cloth = new THREE.Mesh(flagGeo, flagMat);
-      cloth.position.set(fx + 0.22, 0.8, fz);
+      cloth.position.set(fx + 0.22, 0.78, fz);
       scene.add(pole, cloth);
       flagMeshes.push(cloth);
     }
     disposables.push(flagPoleGeo, flagGeo, flagMat);
 
-    // 4 Torres de refletores com Bloom emissivo + Luz volumétrica (god-rays)
-    const towerPoleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.82 });
+    // 4 Torres de refletores com Bloom HDR seletivo + Luz volumétrica sutil
+    const towerPoleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.72, envMapIntensity: 0.4 });
     const lampEmissiveMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0xffefc2,
-      emissiveIntensity: 3.4, // acima do threshold do UnrealBloomPass -> halo real!
+      emissiveIntensity: 3.2, // acima do threshold HDR 1.25 -> halo real só nas lâmpadas!
       toneMapped: false,
     });
-    const beamMat = createVolumetricBeamMaterial(0xffeec2, 0.16);
+    const beamMat = createVolumetricBeamMaterial(0xffeec2, 0.1);
     const target = new THREE.Vector3(0, 0, 0);
     for (const [tx, tz] of [
       [-13.5, -7.2],
@@ -791,30 +874,54 @@ export const LiveMiniPitch3D: React.FC = () => {
     }
     disposables.push(towerPoleMat, lampEmissiveMat, beamMat);
 
-    // Vegetação natural ao fundo via InstancedMesh (evita arena vazia)
-    const treeCount = 26;
-    const treeGeo = new THREE.ConeGeometry(1.1, 3.2, 7);
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x164c34, roughness: 0.9 });
-    const trees = new THREE.InstancedMesh(treeGeo, treeMat, treeCount);
+    // Vegetação exuberante ao fundo (troncos + copas arredondadas orgânicas via InstancedMesh)
+    const treeCount = 24;
+    const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.8, 7);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.94, envMapIntensity: 0.15 });
+    const canopyGeo = new THREE.IcosahedronGeometry(1.15, 1);
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x1e6b3f, roughness: 0.88, envMapIntensity: 0.22 });
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+    const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, treeCount * 2);
     const dummy = new THREE.Object3D();
     const tmpColor = new THREE.Color();
     for (let i = 0; i < treeCount; i++) {
-      const angle = (i / (treeCount - 1)) * Math.PI * 1.15 - Math.PI * 1.075;
-      const dist = 21 + (i % 3) * 3.2;
-      const scale = 0.85 + ((i * 7) % 10) * 0.04;
-      dummy.position.set(Math.cos(angle) * dist * 1.25, 1.5 * scale, Math.sin(angle) * dist * 0.72 - 4);
-      dummy.scale.set(scale, scale * (0.9 + (i % 2) * 0.25), scale);
-      dummy.rotation.y = i * 1.1;
+      const angle = (i / (treeCount - 1)) * Math.PI * 1.12 - Math.PI * 1.06;
+      const dist = 19.5 + (i % 3) * 2.8;
+      const scale = 0.82 + ((i * 7) % 10) * 0.045;
+      const tx = Math.cos(angle) * dist * 1.18;
+      const tz = Math.sin(angle) * dist * 0.62 - 4.8;
+
+      dummy.position.set(tx, 0.9 * scale, tz);
+      dummy.scale.set(scale, scale, scale);
+      dummy.rotation.set(0, i * 1.1, 0);
       dummy.updateMatrix();
-      trees.setMatrixAt(i, dummy.matrix);
-      tmpColor.setHSL(0.4 + (i % 4) * 0.015, 0.48, 0.14 + (i % 3) * 0.03);
-      trees.setColorAt(i, tmpColor);
+      trunks.setMatrixAt(i, dummy.matrix);
+
+      // Copa principal arredondada
+      dummy.position.set(tx, 2.35 * scale, tz);
+      dummy.scale.set(scale * 1.18, scale * 0.95, scale * 1.1);
+      dummy.rotation.set(i * 0.3, i * 0.9, 0);
+      dummy.updateMatrix();
+      canopies.setMatrixAt(i * 2, dummy.matrix);
+      tmpColor.setHSL(0.36 + (i % 4) * 0.018, 0.5, 0.18 + (i % 3) * 0.035);
+      canopies.setColorAt(i * 2, tmpColor);
+
+      // Copa secundária deslocada para silhueta natural
+      dummy.position.set(tx + (i % 2 === 0 ? 0.55 : -0.55) * scale, 1.95 * scale, tz + 0.35 * scale);
+      dummy.scale.set(scale * 0.82, scale * 0.72, scale * 0.78);
+      dummy.rotation.set(i * 0.5, i * 1.4, 0.2);
+      dummy.updateMatrix();
+      canopies.setMatrixAt(i * 2 + 1, dummy.matrix);
+      tmpColor.setHSL(0.33 + (i % 3) * 0.02, 0.46, 0.22 + (i % 3) * 0.03);
+      canopies.setColorAt(i * 2 + 1, tmpColor);
     }
-    trees.instanceMatrix.needsUpdate = true;
-    if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
-    trees.computeBoundingSphere();
-    scene.add(trees);
-    disposables.push(treeGeo, treeMat);
+    trunks.instanceMatrix.needsUpdate = true;
+    canopies.instanceMatrix.needsUpdate = true;
+    if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+    trunks.computeBoundingSphere();
+    canopies.computeBoundingSphere();
+    scene.add(trunks, canopies);
+    disposables.push(trunkGeo, trunkMat, canopyGeo, canopyMat);
 
     // 14 Bonequinhos 3D compostos (compartilhando geometrias leves!)
     const sharedGeos = {
@@ -826,6 +933,7 @@ export const LiveMiniPitch3D: React.FC = () => {
       head: new THREE.SphereGeometry(0.24, 12, 10),
       hair: new THREE.SphereGeometry(0.245, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
       eye: new THREE.SphereGeometry(0.028, 6, 6),
+      contactShadow: new THREE.CircleGeometry(0.46, 14),
     };
     Object.values(sharedGeos).forEach((g) => disposables.push(g));
 
@@ -985,9 +1093,9 @@ export const LiveMiniPitch3D: React.FC = () => {
       composer.addPass(new RenderPass(scene, camera));
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.floor(width / 2), Math.floor(height / 2)),
-        0.42, // strength suave e realista
-        0.46, // radius
-        0.86  // threshold: apenas refletores, LEDs, sol e faíscas brilham
+        0.24, // halo cinematográfico sutil (sem estourar camisas ou placa LED!)
+        0.38, // radius controlado
+        1.25  // threshold HDR estrito: só lâmpadas dos refletores, sol e faíscas brilham
       );
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
@@ -1036,13 +1144,13 @@ export const LiveMiniPitch3D: React.FC = () => {
       skyMat.uniforms.uTime.value = elapsedSec;
       beamMat.uniforms.uTime.value = elapsedSec;
 
-      // Movimento sutil de câmera de transmissão acompanhando a bola
+      // Movimento sutil de câmera de transmissão acompanhando a bola (enquadramento firme mobile)
       const ballPos = sampleBall(progress);
-      const targetCamX = THREE.MathUtils.clamp(ballPos.x * 0.24, -2.8, 2.8);
+      const targetCamX = THREE.MathUtils.clamp(ballPos.x * 0.2, -2.2, 2.2);
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.04);
-      camera.position.y = 11.8 + Math.sin(elapsedSec * 0.4) * 0.35;
-      camera.position.z = 20.6;
-      camera.lookAt(ballPos.x * 0.14, 0.25, 0.25);
+      camera.position.y = 10.4 + Math.sin(elapsedSec * 0.4) * 0.25;
+      camera.position.z = 17.6;
+      camera.lookAt(ballPos.x * 0.12, 0.35, -0.35);
 
       // Atualiza placar HTML e badge GOOOL! sem re-render React
       if (scoreRedRef.current) {
@@ -1180,9 +1288,10 @@ export const LiveMiniPitch3D: React.FC = () => {
       if (composer && gradePass && bloomPass) {
         gradePass.uniforms.uTime.value = elapsedSec;
         gradePass.uniforms.uGoalBoost.value = inGoal ? 1.0 : 0.0;
-        gradePass.uniforms.uBlurStrength.value = Math.min(1.0, trailStrength * (inGoal ? 1.15 : 0.55));
+        const blurGate = Math.max(0, (trailStrength - 0.38) / 0.62);
+        gradePass.uniforms.uBlurStrength.value = Math.min(1.0, blurGate * (inGoal ? 0.95 : 0.45));
         gradePass.uniforms.uBlurDir.value.set(vx, vz).normalize();
-        bloomPass.strength = inGoal ? 0.62 : 0.42;
+        bloomPass.strength = inGoal ? 0.42 : 0.24;
         composer.render();
       } else {
         renderer.render(scene, camera);
@@ -1288,20 +1397,20 @@ export const LiveMiniPitch3D: React.FC = () => {
       {/* Container WebGL isolado de overlays React */}
       <div ref={mountRef} className="w-full h-full" />
 
-      {/* Placar ao vivo compacto (superfície sólida rgba sem backdrop-filter sobre WebGL) */}
+      {/* Placar ao vivo compacto posicionado no alto para deixar o campo e placa LED livres */}
       <div
-        className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full flex items-center gap-2 border border-white/25 shadow-md"
-        style={{ backgroundColor: 'rgba(8, 22, 44, 0.86)' }}
+        className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full flex items-center gap-1.5 border border-white/25 shadow-md"
+        style={{ backgroundColor: 'rgba(6, 18, 36, 0.88)' }}
       >
-        <span className="w-2.5 h-2.5 rounded-[3px] bg-[#e30613] border border-white/80 shrink-0" />
-        <span className="text-[11px] font-extrabold text-white tracking-wide">OUS</span>
-        <span ref={scoreRedRef} className="font-scoreboard-num text-sm font-black text-amber-300 leading-none">
+        <span className="w-2 h-2 rounded-[2px] bg-[#d90429] border border-white/80 shrink-0" />
+        <span className="text-[10px] font-extrabold text-white tracking-wide">OUS</span>
+        <span ref={scoreRedRef} className="font-scoreboard-num text-xs sm:text-sm font-black text-amber-300 leading-none">
           0
         </span>
-        <span className="text-[10px] font-bold text-white/60">×</span>
-        <span className="font-scoreboard-num text-sm font-black text-white leading-none">0</span>
-        <span className="text-[11px] font-extrabold text-white tracking-wide">ALE</span>
-        <span className="w-2.5 h-2.5 rounded-[3px] bg-[#1d5daf] border border-white/80 shrink-0" />
+        <span className="text-[9px] font-bold text-white/60">×</span>
+        <span className="font-scoreboard-num text-xs sm:text-sm font-black text-white leading-none">0</span>
+        <span className="text-[10px] font-extrabold text-white tracking-wide">ALE</span>
+        <span className="w-2 h-2 rounded-[2px] bg-[#1d5daf] border border-white/80 shrink-0" />
       </div>
 
       {/* Celebração GOOOL! */}

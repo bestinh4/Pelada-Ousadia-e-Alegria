@@ -73,6 +73,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   const [isSendingPendingPush, setIsSendingPendingPush] = useState(false);
   const [isRemovingUnpaid, setIsRemovingUnpaid] = useState(false);
   const [lastAutoEveSentAt, setLastAutoEveSentAt] = useState<string | null>(null);
+  const [showNotifTools, setShowNotifTools] = useState(false);
   const [isAddingManual, setIsAddingManual] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditingPrices, setIsEditingPrices] = useState(false);
@@ -647,20 +648,20 @@ const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
+  const notificationStatus = getNotificationStatus();
+
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto pb-6 gap-4 animate-fade-in">
+    <div className="flex flex-col w-full max-w-4xl mx-auto pb-6 gap-4 animate-fade-in">
       {/* BANNER DE INSTALAÇÃO DO APP (EXIBIDO APENAS SE NÃO ESTIVER INSTALADO DE FORMA CORRETA) */}
       <PWAInstallButton variant="banner" />
 
       {/* BANNER FESTIVO DO TEMA NATALINO */}
       {isChristmasThemeActive && (
         <div className="w-full rounded-2xl bg-gradient-to-r from-[#881337] via-[#14532d] to-[#0f172a] border border-amber-400/40 p-3 sm:p-4 text-white shadow-md flex items-center justify-between gap-3 relative overflow-hidden animate-fade-in">
-          {/* Luzes e brilhos decorativos de fundo */}
           <div className="absolute top-0 right-0 -mr-6 -mt-6 w-28 h-28 bg-amber-400/20 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute bottom-0 left-10 w-24 h-24 bg-emerald-500/15 rounded-full blur-xl pointer-events-none" />
 
           <div className="flex items-center gap-3 min-w-0 z-10">
-            {/* Escudo Oficial com o Gorro de Natal */}
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-emerald-600 p-[2px] shadow-md shrink-0 relative">
               <SantaHat size="md" />
               <div className="w-full h-full bg-white rounded-[10px] p-1 flex items-center justify-center overflow-hidden">
@@ -681,7 +682,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <span className="text-[11px] font-bold text-emerald-300">Boas Festas!</span>
               </div>
               <p className="text-xs text-white/95 font-semibold mt-0.5 truncate">
-                Ousadia & Alegria F.C. • Temporada Festiva de Dezembro
+                Ousadia &amp; Alegria F.C. • Temporada Festiva de Dezembro
               </p>
             </div>
           </div>
@@ -690,7 +691,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             <button
               type="button"
               onClick={() => onPageChange(Page.Profile)}
-              className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 shrink-0 z-10 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 shrink-0 z-10 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
               title="Acessar configurações do tema natalino"
             >
               <span>⚙️</span>
@@ -702,480 +703,202 @@ const Dashboard: React.FC<DashboardProps> = ({
 
       {/* BANNER DE LEMBRETE DE VÉSPERA PARA ATLETAS COM STATUS PENDENTE */}
       {!isConfirmed && !isRefused && (
-        <div className={`w-full rounded-2xl p-3.5 sm:p-4 shadow-sm border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+        <div className={`w-full rounded-2xl p-3.5 sm:p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           eveInfo.isEve
-            ? 'bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-red-500/10 border-amber-500/50'
-            : 'bg-amber-50/80 border-amber-300/70'
+            ? 'bg-primary-container/[0.06] border-primary-container/35'
+            : 'bg-amber-50/75 border-amber-300/60'
         }`}>
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <span className="material-symbols-outlined text-[22px]">notifications_active</span>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              eveInfo.isEve ? 'bg-primary-container text-white' : 'bg-amber-500 text-white'
+            }`}>
+              <span className="material-symbols-outlined text-[21px]">notifications_active</span>
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-900 font-label-md text-[10px] font-bold uppercase tracking-wider">
-                  {eveInfo.isEve ? '⏰ VÉSPERA DA PELADA' : '⚠️ STATUS PENDENTE'}
-                </span>
-                <span className="text-[11px] font-semibold text-amber-900">
-                  Prazo limite: 18h da véspera
-                </span>
-              </div>
-              <h3 className="font-headline-sm text-xs sm:text-sm font-bold text-navy-deep mt-0.5">
-                {eveInfo.isEve
-                  ? `Amanhã tem pelada (${eveInfo.matchTime}) e sua presença ainda está pendente!`
-                  : 'Você ainda não confirmou sua presença para a próxima pelada!'}
-              </h3>
-              <p className="text-[11px] text-outline leading-snug">
-                Confirme agora para garantir sua vaga na lista antes do sorteio das equipes.
+              <p className={`text-[11px] font-bold uppercase tracking-wider tabular-nums ${
+                eveInfo.isEve ? 'text-primary-container' : 'text-amber-800'
+              }`}>
+                {eveInfo.isEve ? 'Véspera da Pelada' : 'Presença Pendente'} · Prazo: 18h da véspera
               </p>
+              <h3 className="font-headline-sm text-sm font-bold text-navy-deep mt-0.5 leading-snug">
+                {eveInfo.isEve
+                  ? `Amanhã tem pelada (${eveInfo.matchTime}) e sua presença ainda está pendente.`
+                  : 'Você ainda não confirmou sua presença para a próxima pelada.'}
+              </h3>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {getNotificationStatus() === 'default' && (
+            {notificationStatus === 'default' && (
               <button
                 type="button"
                 onClick={() => requestNotificationPermission(user?.uid, currentPlayer?.id)}
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-surface-container text-navy-deep border border-amber-400/50 font-label-md text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                className="min-h-[44px] px-3 py-2 rounded-xl bg-white hover:bg-surface-container-low text-navy-deep border border-navy-deep/15 font-label-md text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
                 title="Ativar lembretes push no celular"
               >
-                <span className="material-symbols-outlined text-[16px] text-amber-600">notifications</span>
-                <span>Ativar Push</span>
+                <span className="material-symbols-outlined text-[17px] text-navy-deep">notifications</span>
+                <span>Ativar</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => updatePresence('presente')}
               disabled={isUpdating}
-              className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-primary-container to-primary-bright text-on-primary font-headline-sm text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="flex-1 sm:flex-initial min-h-[44px] px-4 py-2 rounded-xl bg-primary-container hover:bg-[#c80510] text-white font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
-              <span className="material-symbols-outlined text-[16px]">check_circle</span>
+              <span className="material-symbols-outlined text-[17px]">check_circle</span>
               <span>Confirmar Agora</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* PAINEL DA DIRETORIA (EXCLUSIVO PARA ADMINISTRADORES) */}
-      {isCurrentUserAdmin && (
-        <div className="w-full rounded-2xl bg-surface-container-lowest p-3.5 sm:p-4 shadow-sm border border-primary-container/25 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-surface-container-high/50 flex-wrap">
+      {/* CARD PRINCIPAL DA PELADA & CONFIRMAÇÃO DE PRESENÇA (ÂNCORA VISUAL DA TELA INICIAL) */}
+      <section className="relative w-full rounded-2xl bg-white overflow-hidden border border-navy-deep/12 shadow-[0_8px_28px_rgba(0,58,117,0.06)]">
+        {/* Campinho 3D com cabeçalho e rodapé integrados */}
+        <div className="w-full bg-navy-deep">
+          <div className="px-3.5 sm:px-5 py-2.5 flex items-center justify-between gap-2 border-b border-white/10">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="material-symbols-outlined text-primary-container text-[20px] shrink-0">admin_panel_settings</span>
-              <h3 className="font-headline-sm text-sm font-bold text-navy-deep truncate">
-                Painel da Diretoria
-              </h3>
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-navy-deep bg-surface-container px-2.5 py-1 rounded-lg">
-              <span>Mensal: R$ {prices.mensalista}</span>
-              <span className="text-outline">·</span>
-              <span>Avulso: R$ {prices.avulso}</span>
-              <span className="text-outline">·</span>
-              <span className="text-red-700">Multa: R$ {prices.multa}</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-            {/* BOTÃO 1: ABRIR LISTA DA PRÓXIMA PELADA */}
-            <button
-              onClick={handleReleaseNextPelada}
-              disabled={isReleasingList}
-              className="min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all disabled:opacity-50"
-              title="Liberar lista da próxima pelada: confirma todos os mensalistas automaticamente com presença garantida"
-            >
-              <span className="material-symbols-outlined text-[18px] shrink-0">rule_folder</span>
-              <span className="truncate">{isReleasingList ? 'LIBERANDO...' : 'ABRIR LISTA'}</span>
-            </button>
-
-            {/* BOTÃO 2: TIME DA SEMANA (FOTO OFICIAL & INSTAGRAM) */}
-            <button
-              onClick={() => {
-                window.dispatchEvent(new CustomEvent('oa_open_cover_modal'));
-              }}
-              className="min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 hover:opacity-95 text-white rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
-              title="Publicar ou editar a foto do Time da Semana da rodada anterior"
-            >
-              <span className="material-symbols-outlined text-[18px] shrink-0">photo_library</span>
-              <span className="truncate">TIME DA SEMANA</span>
-            </button>
-
-            {/* BOTÃO 3: HISTÓRICO DE PELADAS ENCERRADAS */}
-            <button
-              onClick={() => {
-                localStorage.setItem('oa_open_history_tab', 'true');
-                onPageChange(Page.TeamBalancing);
-              }}
-              className="min-h-[44px] py-2.5 px-3 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
-              title="Procurar peladas encerradas no histórico e fazer alterações de presença ou multas"
-            >
-              <span className="material-symbols-outlined text-[18px] shrink-0">history</span>
-              <span className="truncate">HISTÓRICO</span>
-            </button>
-
-            {/* BOTÃO 4: CADASTRAR NOVO ATLETA */}
-            <button
-              onClick={() => setIsAddingManual(true)}
-              className="min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-primary-container to-primary-bright hover:opacity-95 text-on-primary rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
-              title="Cadastrar novo atleta manualmente no sistema"
-            >
-              <span className="material-symbols-outlined text-[18px] shrink-0">person_add</span>
-              <span className="truncate">NOVO ATLETA</span>
-            </button>
-
-            {/* BOTÃO 5: DEFINIR VALORES (AVULSO, MENSALISTA E MULTA) */}
-            <button
-              onClick={() => {
-                setPriceForm(prices);
-                setPixForm(pixConfig);
-                setIsEditingPrices(true);
-              }}
-              className="col-span-2 sm:col-span-1 min-h-[44px] py-2.5 px-3 bg-navy-deep hover:opacity-95 text-white rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
-              title="Definir valores de Avulsos, Mensalistas, Multas e Chave Pix"
-            >
-              <PixIcon className="w-4 h-4" color="#32BCAD" />
-              <span className="truncate">VALORES & PIX</span>
-            </button>
-          </div>
-
-          {/* BARRA DE LEMBRETE PUSH AUTOMÁTICO DE VÉSPERA PARA PENDENTES */}
-          <div className="p-2.5 sm:p-3 rounded-xl bg-surface-container-low border border-surface-container-high/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[18px]">schedule_send</span>
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs font-bold text-navy-deep">
-                    Lembrete Push de Véspera (Automático)
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">
-                    Ativo
-                  </span>
-                </div>
-                <p className="text-[11px] text-outline truncate">
-                  {pendingPlayersList.length} atleta(s) pendente(s) · Dispara automaticamente na véspera
-                  {lastAutoEveSentAt ? ` (Último envio: ${new Date(lastAutoEveSentAt).toLocaleDateString('pt-BR')})` : ''}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSendReminderToPending}
-              disabled={isSendingPendingPush || pendingPlayersList.length === 0}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0 disabled:opacity-50"
-              title="Disparar notificação push agora exclusivamente para os atletas com status Pendente"
-            >
-              <span className="material-symbols-outlined text-[16px]">notifications_active</span>
-              <span>
-                {isSendingPendingPush
-                  ? 'Enviando Push...'
-                  : `Lembrar Pendentes (${pendingPlayersList.length})`}
+              <span className="material-symbols-outlined text-white/90 text-[17px] shrink-0">stadium</span>
+              <span className="font-headline-sm text-xs sm:text-sm font-bold text-white tracking-wide uppercase truncate">
+                Convocação Oficial
               </span>
-            </button>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+              {isCurrentUserAdmin && (
+                <span className="text-[11px] font-semibold text-white/85">
+                  Avulso: <strong className="text-white">R$ {prices.avulso}</strong>
+                </span>
+              )}
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/90 bg-white/12 border border-white/15 px-2 py-0.5 rounded-md">
+                7×7
+              </span>
+            </div>
           </div>
 
-          {/* BARRA DE REGRA DE PAGAMENTO 18H (RETIRADA E VAGA AO SUPLENTE) */}
-          {(() => {
-            const unpaidPlan = getUnpaidOverduePlan(players, match);
-            if (unpaidPlan.unpaidConfirmedAll.length === 0) return null;
-            const showAction = unpaidPlan.isPastDeadline && unpaidPlan.isInEnforcementWindow && unpaidPlan.overdueToRemove.length > 0;
-            const handleEnforceUnpaid = async () => {
-              if (isRemovingUnpaid) return;
-              const removedList = unpaidPlan.overdueToRemove.map(p => `• ${p.name}`).join('\n');
-              const promotedList = unpaidPlan.promotedPreview.length > 0
-                ? `\n\nSuplente(s) que assumirão a vaga:\n${unpaidPlan.promotedPreview.map(p => `• ${p.name}`).join('\n')}`
-                : '\n\nNão há suplentes elegíveis na fila no momento; as vagas ficarão abertas.';
-              const protectedNote = unpaidPlan.inReviewProtected.length > 0
-                ? `\n\n(${unpaidPlan.inReviewProtected.length} atleta(s) com comprovante em conferência serão mantidos.)`
-                : '';
+          <div className="relative w-full aspect-[16/9] sm:aspect-[2/1] max-h-[300px] bg-emerald-950 overflow-hidden">
+            {match?.fieldImageUrl ? (
+              <img
+                src={match.fieldImageUrl}
+                alt="Campo de Futebol"
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <LiveMiniPitch />
+            )}
+          </div>
 
-              if (!confirm(
-                `Retirar ${unpaidPlan.overdueToRemove.length} atleta(s) avulso(s) sem pagamento até às 18h da véspera?\n\n${removedList}${promotedList}${protectedNote}`
-              )) return;
+          <div className="px-3.5 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-white border-t border-white/10">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="material-symbols-outlined text-amber-300 text-[18px] shrink-0">location_on</span>
+                <h2 className="font-headline-sm text-base sm:text-lg font-bold tracking-wide truncate">
+                  {displayLocation}
+                </h2>
+              </div>
+              <div className="flex items-center gap-2.5 pl-6 flex-wrap mt-0.5">
+                <p className="text-xs text-white/85 font-medium tabular-nums">
+                  {match?.date ? new Date(match.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' }) : 'Sábado'}
+                </p>
+                {isCurrentUserAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleOpenEditPeladaDate}
+                    className="inline-flex items-center gap-1 min-h-[28px] px-2.5 py-0.5 rounded-lg bg-white/12 hover:bg-white/22 text-white border border-white/20 text-[11px] font-semibold active:scale-95 transition-all"
+                    title="Alterar a data ou horário desta pelada"
+                  >
+                    <span className="material-symbols-outlined text-[13px]">edit_calendar</span>
+                    <span>Alterar Data</span>
+                  </button>
+                )}
+              </div>
+            </div>
 
-              setIsRemovingUnpaid(true);
-              try {
-                const res = await removeUnpaidAndPromoteSuplentes(players, match, user?.uid);
-                alert(
-                  `✅ ${res.removedNames.length} atleta(s) retirado(s) da lista!` +
-                  (res.promotedNames.length > 0 ? `\n\n⬆️ Suplente(s) promovido(s): ${res.promotedNames.join(', ')}` : '') +
-                  (res.protectedCount > 0 ? `\n\n🛡️ ${res.protectedCount} com comprovante em conferência mantido(s).` : '')
-                );
-              } catch {
-                alert('Erro ao retirar atletas não pagos. Tente novamente.');
-              } finally {
-                setIsRemovingUnpaid(false);
-              }
-            };
+            <div className="inline-flex items-center gap-1.5 bg-white/12 border border-white/15 px-3 py-1.5 rounded-lg text-xs font-bold self-start sm:self-auto shrink-0 tabular-nums">
+              <span className="material-symbols-outlined text-amber-300 text-[16px]">schedule</span>
+              <span>Início: {match?.time || '20:00'}</span>
+            </div>
+          </div>
+        </div>
 
-            return (
-              <div className={`p-2.5 sm:p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
-                showAction
-                  ? 'bg-red-50/90 border-red-300/80'
-                  : 'bg-surface-container-low border-surface-container-high/50'
-              }`}>
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    showAction ? 'bg-red-600 text-white' : 'bg-blue-500/15 text-blue-700'
-                  }`}>
-                    <span className="material-symbols-outlined text-[18px]">
-                      {showAction ? 'person_remove' : 'payments'}
-                    </span>
+        {/* Corpo do card: RSVP + Situação Pix */}
+        <div className="p-3.5 sm:p-5 flex flex-col gap-3">
+          {/* ÁREA DE CONFIRMAÇÃO DE PRESENÇA (RSVP) */}
+          <div>
+            {isConfirmed ? (
+              <div className="p-3.5 sm:p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex flex-col gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px]">check_circle</span>
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold text-navy-deep">
-                        {showAction ? 'Prazo 18h Vencido • Avulsos Sem Pagamento' : 'Controle de Pagamento (Prazo 18h)'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-outline">
-                      {showAction
-                        ? `${unpaidPlan.overdueToRemove.length} atleta(s) pronto(s) para retirada` +
-                          (unpaidPlan.promotedPreview.length > 0 ? ` · ${unpaidPlan.promotedPreview.length} suplente(s) assumirão a vaga` : ' · vagas ficarão abertas') +
-                          (unpaidPlan.inReviewProtected.length > 0 ? ` · ${unpaidPlan.inReviewProtected.length} em conferência protegido(s)` : '')
-                        : `${unpaidPlan.unpaidConfirmedAll.length} avulso(s) confirmado(s) aguardando pagamento até ${unpaidPlan.deadlineInfo.formattedDeadline}` +
-                          (unpaidPlan.inReviewProtected.length > 0 ? ` (${unpaidPlan.inReviewProtected.length} em conferência)` : '')}
+                    <h3 className="font-headline-sm text-sm sm:text-base font-bold text-navy-deep leading-tight">
+                      Presença Confirmada
+                    </h3>
+                    <p className="font-body-sm text-xs text-on-surface-variant leading-snug mt-0.5 tabular-nums">
+                      Prazo limite para retirada e pagamento (avulso): até 18h da véspera ({checkLateRemovalDeadline(match).formattedDeadline}).
                     </p>
                   </div>
                 </div>
 
-                {showAction && (
-                  <button
-                    type="button"
-                    onClick={handleEnforceUnpaid}
-                    disabled={isRemovingUnpaid}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0 disabled:opacity-50"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
-                    <span>
-                      {isRemovingUnpaid
-                        ? 'Atualizando...'
-                        : `Retirar e Dar Vaga (${unpaidPlan.overdueToRemove.length})`}
-                    </span>
-                  </button>
-                )}
-              </div>
-            );
-          })()}
-        </div>
-      )}
-
-      {/* BARRA DE NOTIFICAÇÕES E APITO DO JUIZ NO CELULAR / PC */}
-      <div className="w-full rounded-2xl bg-gradient-to-r from-blue-900 via-navy-deep to-slate-900 text-white p-3 sm:p-4 shadow-sm border border-blue-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-blue-600/30 border border-blue-400/30 text-amber-300 flex items-center justify-center shrink-0 shadow-inner">
-            <span className="material-symbols-outlined text-[24px]">sports</span>
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="font-headline-sm text-xs sm:text-sm font-bold text-white">
-                Notificações & Apito do Juiz
-              </h4>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                getNotificationStatus() === 'granted'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-              }`}>
-                {getNotificationStatus() === 'granted' ? '🔔 Ativo no Celular' : '⚠️ Toque para Ativar'}
-              </span>
-            </div>
-            <p className="text-[11px] text-blue-200/80 leading-snug truncate">
-              Receba o apito ao abrir a lista, sortear equipes, iniciar e encerrar a pelada.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
-            onClick={() => playWhistleSound('double')}
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-label-md text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all shadow-xs"
-            title="Tocar som oficial do apito de arbitragem via Web Audio"
-          >
-            <span className="material-symbols-outlined text-[16px] text-amber-300">volume_up</span>
-            <span>Testar Apito 🔊</span>
-          </button>
-
-          {getNotificationStatus() !== 'granted' ? (
-            <button
-              type="button"
-              onClick={async () => {
-                const ok = await requestNotificationPermission(user?.uid, currentPlayer?.id);
-                if (ok) {
-                  playWhistleSound('double');
-                  alert("🔔 Notificações ativadas! O apito do juiz tocará no seu celular e no PC.");
-                }
-              }}
-              className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-label-md text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all shadow-sm"
-            >
-              <span className="material-symbols-outlined text-[16px]">notifications_active</span>
-              <span>Ativar no Celular</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={async () => {
-                const res = await testBackgroundPush(user?.uid, currentPlayer?.id, 5);
-                if (!res.ok) {
-                  alert(res.error || 'Não foi possível agendar o push em segundo plano.');
-                }
-              }}
-              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 font-label-md text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all shadow-xs"
-              title="Agenda um push real em 5 segundos para testar com o app minimizado ou fechado"
-            >
-              <span className="material-symbols-outlined text-[16px]">notifications_paused</span>
-              <span>Testar 2º Plano (5s)</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* CARD PRINCIPAL DA PELADA & CONFIRMAÇÃO DE PRESENÇA */}
-      <div className="relative w-full rounded-2xl bg-surface-container-lowest p-4 sm:p-5 shadow-[0_12px_36px_rgba(0,58,117,0.06)] overflow-hidden border border-surface-container-high/40">
-        <div className="relative z-10 flex flex-col gap-3.5">
-          {/* Campinho Animado 7v7 (Bonequinhos) com visualização limpa e desobstruída */}
-          <div className="w-full rounded-xl overflow-hidden border border-surface-container-high/50 shadow-sm bg-navy-deep">
-            {/* Barra superior compacta */}
-            <div className="px-3 py-2 bg-navy-deep flex items-center justify-between gap-2 border-b border-white/10">
-              <span className="inline-flex items-center gap-1.5 text-white text-[11px] font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                Convocação Oficial
-              </span>
-              <div className="flex items-center gap-2">
-                {isCurrentUserAdmin && (
-                  <span className="bg-white/95 text-navy-deep font-label-md text-[10px] sm:text-[11px] px-2 py-0.5 rounded-md font-bold">
-                    Avulso: R$ {prices.avulso},00
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-300 bg-white/10 px-2 py-0.5 rounded-md">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                  7×7 Ao Vivo
-                </span>
-              </div>
-            </div>
-
-            {/* Área principal do campinho sem sobreposições */}
-            <div className="relative w-full aspect-[16/9] sm:aspect-[2/1] max-h-[300px] bg-emerald-900 overflow-hidden">
-              {match?.fieldImageUrl ? (
-                <img 
-                  src={match.fieldImageUrl}
-                  alt="Campo de Futebol"
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <LiveMiniPitch />
-              )}
-            </div>
-
-            {/* Barra inferior com Local, Data e Horário */}
-            <div className="px-3 py-2.5 bg-gradient-to-r from-navy-deep via-[#0b3d73] to-navy-deep flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-white border-t border-white/10">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-amber-400 text-[18px] shrink-0">location_on</span>
-                  <h2 className="font-headline-sm text-sm sm:text-base font-bold truncate">
-                    {displayLocation}
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2 pl-6 flex-wrap">
-                  <p className="text-[11px] sm:text-xs text-white/90 font-semibold truncate">
-                    {match?.date ? new Date(match.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' }) : 'Sábado'}
-                  </p>
-                  {isCurrentUserAdmin && (
-                    <button
-                      type="button"
-                      onClick={handleOpenEditPeladaDate}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-bold uppercase tracking-wide shadow-xs active:scale-95 transition-all"
-                      title="Alterar a data ou horário desta pelada"
-                    >
-                      <span className="material-symbols-outlined text-[13px]">edit_calendar</span>
-                      <span>Alterar Data</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="inline-flex items-center gap-1 bg-white/15 px-2.5 py-1 rounded-lg text-xs font-bold self-start sm:self-auto shrink-0 border border-white/15">
-                <span className="material-symbols-outlined text-amber-300 text-[16px]">schedule</span>
-                <span>Início: {match?.time || '20:00'}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* ÁREA DE CONFIRMAÇÃO DE PRESENÇA (RSVP) */}
-          <div>
-            {isConfirmed ? (
-              <div className="p-3.5 sm:p-4 rounded-xl bg-tertiary-container/10 border border-tertiary-container/30 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-tertiary-container text-on-tertiary flex items-center justify-center shadow-xs shrink-0">
-                      <span className="material-symbols-outlined text-[20px]">check_circle</span>
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-headline-sm text-sm sm:text-base font-bold text-navy-deep leading-tight">
-                        Presença Confirmada
-                      </h3>
-                      <p className="font-body-sm text-xs text-outline leading-tight mt-0.5">
-                        Prazo limite para retirada e pagamento (avulso): até 18h da véspera ({checkLateRemovalDeadline(match).formattedDeadline})
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
                 <button
+                  type="button"
                   onClick={() => updatePresence('ausente')}
                   disabled={isUpdating}
-                  className="w-full min-h-[44px] py-2.5 px-3 rounded-xl font-label-md text-xs font-semibold text-outline hover:text-error hover:bg-error/10 border border-surface-container-high active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-1.5"
+                  className="w-full min-h-[44px] py-2.5 px-3 rounded-xl font-label-md text-xs font-semibold text-on-surface-variant hover:text-primary-container hover:bg-primary-container/[0.06] bg-white border border-navy-deep/12 active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[18px]">event_busy</span>
                   <span>Não poderei comparecer (Desmarcar)</span>
                 </button>
               </div>
             ) : isRefused ? (
-              <div className="p-3.5 sm:p-4 rounded-xl bg-surface-container-low border border-surface-container-high/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-error/10 text-error flex items-center justify-center shrink-0">
+              <div className="p-3.5 sm:p-4 rounded-xl bg-surface-container-low border border-navy-deep/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-[20px]">cancel</span>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-headline-sm text-sm font-bold text-navy-deep leading-tight">
                       {currentPlayer?.removedForUnpaidMatchDate && currentPlayer.removedForUnpaidMatchDate === match?.date
                         ? 'Retirado por falta de pagamento (18h)'
                         : 'Você marcou ausência'}
                     </h3>
-                    <p className="font-body-sm text-xs text-outline mt-0.5">
+                    <p className="font-body-sm text-xs text-on-surface-variant mt-0.5 leading-snug">
                       {currentPlayer?.removedForUnpaidMatchDate && currentPlayer.removedForUnpaidMatchDate === match?.date
                         ? 'O pagamento não foi identificado até às 18h da véspera e sua vaga foi liberada ao suplente. Se houver vaga aberta, você pode confirmar e pagar via Pix.'
-                        : 'Mudou de ideia? Confirme para entrar na lista.'}
+                        : 'Mudou de ideia? Confirme abaixo para entrar na lista.'}
                     </p>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => updatePresence('presente')}
                   disabled={isUpdating}
-                  className="min-h-[44px] py-2.5 px-4 rounded-xl font-headline-sm text-xs font-bold bg-gradient-to-r from-primary-container to-primary-bright text-on-primary shadow-sm active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-2 shrink-0"
+                  className="min-h-[44px] py-2.5 px-4 rounded-xl font-headline-sm text-xs font-bold bg-primary-container hover:bg-[#c80510] text-white active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-2 shrink-0"
                 >
                   <span className="material-symbols-outlined text-[18px]">sports_soccer</span>
                   <span>Confirmar Presença</span>
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
+                  type="button"
                   onClick={() => updatePresence('presente')}
                   disabled={isUpdating}
-                  className="sm:col-span-2 min-h-[48px] py-3 px-4 rounded-xl font-headline-sm text-sm font-bold bg-gradient-to-r from-primary-container to-primary-bright text-on-primary shadow-md shadow-primary/20 hover:opacity-95 active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-2"
+                  className="sm:col-span-2 min-h-[48px] py-3 px-4 rounded-xl font-headline-sm text-sm font-bold tracking-wide bg-primary-container hover:bg-[#c80510] text-white active:scale-[0.98] transition-all touch-manipulation flex items-center justify-center gap-2"
                 >
                   <span className="material-symbols-outlined text-[20px]">sports_soccer</span>
                   <span>Confirmar Presença</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => updatePresence('ausente')}
                   disabled={isUpdating}
-                  className="min-h-[48px] py-2.5 px-3 rounded-xl font-label-md text-xs font-semibold text-outline hover:text-navy-deep bg-surface-container-low hover:bg-surface-container transition-all active:scale-[0.98] touch-manipulation flex items-center justify-center gap-1.5 border border-surface-container-high/50"
+                  className="min-h-[48px] py-2.5 px-3 rounded-xl font-label-md text-xs font-semibold text-navy-deep hover:bg-surface-container-low bg-white transition-all active:scale-[0.98] touch-manipulation flex items-center justify-center gap-1.5 border border-navy-deep/15"
                 >
                   <span className="material-symbols-outlined text-[18px]">close</span>
                   <span>Não vou ir</span>
@@ -1191,8 +914,7 @@ const Dashboard: React.FC<DashboardProps> = ({
               const isMensal = currentPlayer.playerType === 'mensalista';
               const mensalistaInfo = isMensal ? getMensalistaPaymentInfo(currentPlayer) : null;
               const paymentDeadline = !isMensal ? checkPaymentDeadline(match) : null;
-              
-              // Reconhecimento de comprovante recente aprovado para a pelada atual
+
               const hasValidRecentReceipt = Boolean(
                 currentAthleteReceipt &&
                 (currentAthleteReceipt.matchDate === match?.date ||
@@ -1201,7 +923,7 @@ const Dashboard: React.FC<DashboardProps> = ({
               );
 
               const isPaidNow = isGoleiroExempt || (
-                isMensal 
+                isMensal
                   ? Boolean(mensalistaInfo?.isPaid || currentPlayer.monthlyPaid || currentPlayer.paymentStatus === 'pago' || hasValidRecentReceipt)
                   : Boolean(currentPlayer.paymentStatus === 'pago' || hasValidRecentReceipt || (match?.date && currentPlayer.paidMatchDate === match.date) || (match?.id && currentPlayer.paidMatchId === match.id))
               );
@@ -1211,124 +933,112 @@ const Dashboard: React.FC<DashboardProps> = ({
               const baseValNow = isGoleiroExempt ? 0 : (isMensal ? prices.mensalista : prices.avulso);
               const totalDueNow = (isPaidNow ? 0 : baseValNow) + fineValNow;
               const isExplicitlyAbsent = currentPlayer.status === 'ausente';
+              const isUrgent = hasFineNow || (isMensal && mensalistaInfo?.isOverdue) || isAvulsoOverdue;
 
               return (
                 <div
-                  className={`p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                  className={`p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                     isPaidNow && !hasFineNow
-                      ? 'bg-emerald-50/70 border-emerald-300/70'
-                      : hasFineNow
-                        ? 'bg-red-50/70 border-red-300/80'
-                        : (isMensal && mensalistaInfo?.isOverdue) || isAvulsoOverdue
-                          ? 'bg-red-50/70 border-red-300/80'
-                          : 'bg-surface-container-low border-surface-container-high/70'
+                      ? 'bg-emerald-50/55 border-emerald-200/80'
+                      : isUrgent
+                        ? 'bg-primary-container/[0.05] border-primary-container/30'
+                        : 'bg-surface-container-low/70 border-navy-deep/10'
                   }`}
                 >
                   <div className="flex items-start sm:items-center gap-3 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                         isPaidNow && !hasFineNow
                           ? 'bg-emerald-600 text-white'
-                          : hasFineNow || (isMensal && mensalistaInfo?.isOverdue) || isAvulsoOverdue
-                            ? 'bg-red-600 text-white'
-                            : 'bg-[#32BCAD]/15 text-[#32BCAD] border border-[#32BCAD]/30'
+                          : isUrgent
+                            ? 'bg-primary-container text-white'
+                            : 'bg-navy-deep/8 text-navy-deep border border-navy-deep/12'
                       }`}
                     >
                       {isPaidNow && !hasFineNow ? (
-                        <span className="material-symbols-outlined text-[22px]">verified</span>
+                        <span className="material-symbols-outlined text-[21px]">verified</span>
                       ) : hasFineNow ? (
-                        <span className="material-symbols-outlined text-[22px] text-white">gavel</span>
+                        <span className="material-symbols-outlined text-[21px] text-white">gavel</span>
                       ) : (
-                        <PixIcon className="w-5 h-5" color={(isMensal && mensalistaInfo?.isOverdue) || isAvulsoOverdue ? '#ffffff' : '#32BCAD'} />
+                        <PixIcon className="w-5 h-5" color={isUrgent ? '#ffffff' : '#003a75'} />
                       )}
                     </div>
 
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-outline">
+                      <p className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 flex-wrap tabular-nums">
+                        <span className="text-on-surface-variant">
                           {isExplicitlyAbsent && hasFineNow
-                            ? 'Pendência de Multa (Atleta Não Confirmado no Jogo)'
+                            ? 'Pendência de Multa'
                             : isMensal
-                              ? 'Mensalidade Oficial (Vencimento Dia 10)'
-                              : 'Taxa da Pelada (Prazo até 18h da Véspera)'}
+                              ? `Mensalidade · Dia ${MENSALISTA_DUE_DAY}`
+                              : 'Taxa · Até 18h da Véspera'}
                         </span>
                         <span className="text-outline">·</span>
                         {hasFineNow ? (
-                          <span className="text-[11px] font-bold text-red-800 uppercase flex items-center gap-1">
-                            <span>🚨 Multa Pendente (R$ {fineValNow},00)</span>
-                          </span>
+                          <span className="text-primary-container">Multa pendente (R$ {fineValNow},00)</span>
                         ) : isGoleiroExempt ? (
-                          <span className="text-[11px] font-bold text-emerald-700 uppercase">
-                            Goleiro Isento 🛡️
-                          </span>
+                          <span className="text-emerald-700">Goleiro isento</span>
                         ) : isPaidNow ? (
-                          <span className="text-[11px] font-bold text-emerald-700 uppercase">
-                            {isMensal ? 'Mensalidade Paga ✅' : 'Pagamento Confirmado ✅'}
+                          <span className="text-emerald-700">
+                            {isMensal ? 'Mensalidade paga' : 'Pagamento confirmado'}
                           </span>
                         ) : isMensal && mensalistaInfo?.isOverdue ? (
-                          <span className="text-[11px] font-bold text-red-800 uppercase">
-                            Mensalidade Vencida ⚠️
-                          </span>
+                          <span className="text-primary-container">Mensalidade vencida</span>
                         ) : isAvulsoOverdue ? (
-                          <span className="text-[11px] font-bold text-red-800 uppercase">
-                            Prazo Encerrado (18h da véspera) ⚠️
-                          </span>
+                          <span className="text-primary-container">Prazo encerrado (18h)</span>
                         ) : (
-                          <span className="text-[11px] font-bold text-amber-800 uppercase">
-                            {isMensal ? 'Aguardando Pagamento (Até dia 10) ⏳' : 'Aguardando Pagamento (Até 18h da véspera) ⏳'}
-                          </span>
+                          <span className="text-navy-deep">Aguardando pagamento</span>
                         )}
-                      </div>
+                      </p>
 
-                      <h4 className="font-headline-sm text-xs sm:text-sm font-bold text-navy-deep mt-0.5">
+                      <h4 className="font-headline-sm text-xs sm:text-sm font-bold text-navy-deep mt-0.5 leading-snug tabular-nums">
                         {isExplicitlyAbsent && hasFineNow ? (
-                          `Você não irá para esta pelada, mas possui uma multa de R$ ${fineValNow},00. Pague apenas a multa para regularizar sua situação.`
+                          `Você não vai para esta pelada, mas possui multa de R$ ${fineValNow},00.`
                         ) : isPaidNow && hasFineNow ? (
-                          `Sua pelada está confirmada! Falta apenas quitar a multa pendente de R$ ${fineValNow},00.`
+                          `Pelada confirmada! Falta quitar a multa pendente de R$ ${fineValNow},00.`
                         ) : isPaidNow ? (
                           isGoleiroExempt ? (
-                            'Goleiros titulares possuem isenção na pelada'
+                            'Goleiros titulares possuem isenção na pelada.'
                           ) : isMensal ? (
-                            `Sua mensalidade de ${getMonthName()} (R$ ${prices.mensalista},00) está confirmada!`
+                            `Mensalidade de ${getMonthName()} (R$ ${prices.mensalista},00) confirmada.`
                           ) : (
-                            `Seu pagamento (R$ ${prices.avulso},00) já está confirmado!`
+                            `Pagamento (R$ ${prices.avulso},00) confirmado para esta rodada.`
                           )
                         ) : hasFineNow ? (
-                          `Total a pagar: R$ ${totalDueNow},00 (${isMensal ? 'Mensal' : 'Pelada'} R$ ${baseValNow} + Multa R$ ${fineValNow}). Você pode quitar tudo ou pagar apenas a multa!`
+                          `Total: R$ ${totalDueNow},00 (${isMensal ? 'Mensal' : 'Pelada'} R$ ${baseValNow} + Multa R$ ${fineValNow}).`
                         ) : isMensal ? (
                           mensalistaInfo?.isOverdue
-                            ? `Mensalidade vencida em ${mensalistaInfo.deadlineDateFormatted}. Pague R$ ${baseValNow},00 no Pix para regularizar sua vaga.`
-                            : `Valor: R$ ${baseValNow},00 • Prazo para pagamento até ${mensalistaInfo?.deadlineDateFormatted} (${mensalistaInfo?.daysRemaining} dias restantes)`
+                            ? `Vencida em ${mensalistaInfo.deadlineDateFormatted}. Pague R$ ${baseValNow},00 via Pix.`
+                            : `R$ ${baseValNow},00 · Vencimento ${mensalistaInfo?.deadlineDateFormatted} (${mensalistaInfo?.daysRemaining} dias restantes).`
                         ) : isAvulsoOverdue ? (
-                          `O prazo de pagamento encerrou em ${paymentDeadline?.formattedDeadline} (sujeito à retirada da lista e cessão da vaga ao suplente). Regularize R$ ${baseValNow},00 no Pix imediatamente.`
+                          `Prazo encerrou em ${paymentDeadline?.formattedDeadline} (sujeito à retirada da lista). Regularize R$ ${baseValNow},00.`
                         ) : (
-                          `Valor: R$ ${baseValNow},00 • Prazo até ${paymentDeadline?.formattedDeadline}. Sem pagamento, a vaga é passada ao suplente.`
+                          `R$ ${baseValNow},00 · Até ${paymentDeadline?.formattedDeadline}. Sem pagamento, a vaga vai ao suplente.`
                         )}
                       </h4>
 
                       {hasFineNow && currentPlayer.fineReason && (
-                        <p className="text-[11px] text-red-800/90 font-medium mt-0.5">
-                          Motivo da multa: {currentPlayer.fineReason}
+                        <p className="text-[11px] text-primary-container font-medium mt-0.5">
+                          Motivo: {currentPlayer.fineReason}
                         </p>
                       )}
 
                       {isMensal && isPaidNow && !hasFineNow && (
-                        <p className="text-[11px] text-emerald-800 font-semibold mt-0.5">
-                          Próximo vencimento: {mensalistaInfo?.nextDueDateFormatted} (prazo até dia 10)
+                        <p className="text-[11px] text-emerald-800 font-medium mt-0.5 tabular-nums">
+                          Próximo vencimento: {mensalistaInfo?.nextDueDateFormatted} (dia {MENSALISTA_DUE_DAY})
                         </p>
                       )}
 
                       {currentPlayer.lastReceiptSummary && isPaidNow && (
                         <p className="text-[11px] text-emerald-800 font-medium mt-0.5 truncate">
-                          Último comprovante validado: {currentPlayer.lastReceiptSummary}
+                          Comprovante validado: {currentPlayer.lastReceiptSummary}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  {/* AÇÕES DE PAGAMENTO (COM BOTÃO DEDICADO PARA PAGAR APENAS MULTA) */}
+                  {/* AÇÕES DE PAGAMENTO */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
-                    {/* Caso 1: Atleta não vai para o jogo, mas tem multa */}
                     {isExplicitlyAbsent && hasFineNow && (
                       <button
                         type="button"
@@ -1336,14 +1046,13 @@ const Dashboard: React.FC<DashboardProps> = ({
                           setPixPaymentMode('multa_only');
                           setIsPixModalOpen(true);
                         }}
-                        className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all bg-red-600 hover:bg-red-700 text-white shadow-red-600/25"
+                        className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all bg-primary-container hover:bg-[#c80510] text-white tabular-nums"
                       >
                         <span className="material-symbols-outlined text-[18px]">gavel</span>
-                        <span>Pagar Multa Separadamente (R$ {fineValNow},00)</span>
+                        <span>Pagar Multa (R$ {fineValNow},00)</span>
                       </button>
                     )}
 
-                    {/* Caso 2: Atleta já pagou a pelada/mensalidade, mas ainda tem multa */}
                     {!isExplicitlyAbsent && isPaidNow && hasFineNow && (
                       <button
                         type="button"
@@ -1351,14 +1060,13 @@ const Dashboard: React.FC<DashboardProps> = ({
                           setPixPaymentMode('multa_only');
                           setIsPixModalOpen(true);
                         }}
-                        className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all bg-red-600 hover:bg-red-700 text-white shadow-red-600/25"
+                        className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all bg-primary-container hover:bg-[#c80510] text-white tabular-nums"
                       >
                         <span className="material-symbols-outlined text-[18px]">gavel</span>
-                        <span>Pagar Multa Pendente (R$ {fineValNow},00)</span>
+                        <span>Pagar Multa (R$ {fineValNow},00)</span>
                       </button>
                     )}
 
-                    {/* Caso 3: Mensalista que não pagou a mensalidade */}
                     {!isExplicitlyAbsent && isMensal && !isPaidNow && (
                       <>
                         <button
@@ -1367,10 +1075,10 @@ const Dashboard: React.FC<DashboardProps> = ({
                             setPixPaymentMode(hasFineNow ? 'all' : 'pelada_only');
                             setIsPixModalOpen(true);
                           }}
-                          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all bg-[#32BCAD] hover:bg-[#28a99b] text-white shadow-[#32BCAD]/25"
+                          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all bg-navy-deep hover:bg-[#002e5e] text-white tabular-nums"
                         >
                           <PixIcon className="w-4 h-4" color="#ffffff" />
-                          <span>{hasFineNow ? `Pagar Mensal + Multa (R$ ${totalDueNow})` : 'Pagar Mensalidade'}</span>
+                          <span>{hasFineNow ? `Pagar Tudo (R$ ${totalDueNow})` : 'Pagar Mensalidade'}</span>
                         </button>
 
                         {hasFineNow && (
@@ -1380,17 +1088,16 @@ const Dashboard: React.FC<DashboardProps> = ({
                               setPixPaymentMode('multa_only');
                               setIsPixModalOpen(true);
                             }}
-                            className="w-full sm:w-auto min-h-[44px] px-3.5 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all bg-red-600 hover:bg-red-700 text-white shadow-red-600/20"
+                            className="w-full sm:w-auto min-h-[44px] px-3.5 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all bg-white hover:bg-primary-container/[0.06] text-primary-container border border-primary-container/30 tabular-nums"
                             title="Pagar apenas o valor da multa se não for jogar agora"
                           >
                             <span className="material-symbols-outlined text-[17px]">gavel</span>
-                            <span>Pagar Apenas Multa (R$ {fineValNow},00)</span>
+                            <span>Só Multa (R$ {fineValNow},00)</span>
                           </button>
                         )}
                       </>
                     )}
 
-                    {/* Caso 4: Avulso que não pagou o jogo */}
                     {!isExplicitlyAbsent && !isMensal && (!isGoleiroExempt || hasFineNow) && !isPaidNow && (
                       <>
                         <button
@@ -1399,13 +1106,13 @@ const Dashboard: React.FC<DashboardProps> = ({
                             setPixPaymentMode(hasFineNow ? 'all' : 'pelada_only');
                             setIsPixModalOpen(true);
                           }}
-                          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all bg-[#32BCAD] hover:bg-[#28a99b] text-white shadow-[#32BCAD]/25"
+                          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all bg-navy-deep hover:bg-[#002e5e] text-white tabular-nums"
                         >
                           <PixIcon className="w-4 h-4" color="#ffffff" />
                           <span>
                             {hasFineNow
-                              ? `Pagar Pelada + Multa (R$ ${totalDueNow})`
-                              : 'Pagar com Pix / Comprovante'}
+                              ? `Pagar Tudo (R$ ${totalDueNow})`
+                              : 'Pagar com Pix'}
                           </span>
                         </button>
 
@@ -1416,35 +1123,29 @@ const Dashboard: React.FC<DashboardProps> = ({
                               setPixPaymentMode('multa_only');
                               setIsPixModalOpen(true);
                             }}
-                            className="w-full sm:w-auto min-h-[44px] px-3.5 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all bg-red-600 hover:bg-red-700 text-white shadow-red-600/20"
+                            className="w-full sm:w-auto min-h-[44px] px-3.5 py-2.5 rounded-xl font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all bg-white hover:bg-primary-container/[0.06] text-primary-container border border-primary-container/30 tabular-nums"
                             title="Pagar apenas a multa separadamente se não for comparecer na pelada"
                           >
                             <span className="material-symbols-outlined text-[17px]">gavel</span>
-                            <span>Pagar Apenas Multa (R$ {fineValNow},00)</span>
+                            <span>Só Multa (R$ {fineValNow},00)</span>
                           </button>
                         )}
                       </>
                     )}
 
-                    {/* Caso 5: Avulso já pago e sem multas */}
                     {!isExplicitlyAbsent && !isMensal && isPaidNow && !hasFineNow && (
-                      <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-300">
-                          <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                          <span>Confirmado na Pelada</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPixPaymentMode('pelada_only');
-                            setIsPixModalOpen(true);
-                          }}
-                          className="text-xs text-outline hover:text-navy-deep font-semibold underline px-2 py-1"
-                          title="Visualizar ou reenviar comprovante"
-                        >
-                          Ver Comprovante
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPixPaymentMode('pelada_only');
+                          setIsPixModalOpen(true);
+                        }}
+                        className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                        title="Visualizar ou reenviar comprovante"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                        <span>Ver Comprovante</span>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -1452,7 +1153,331 @@ const Dashboard: React.FC<DashboardProps> = ({
             })()
           )}
         </div>
-      </div>
+      </section>
+
+      {/* PAINEL DA DIRETORIA (EXCLUSIVO PARA ADMINISTRADORES — PALETA OFICIAL UNIFICADA) */}
+      {isCurrentUserAdmin && (
+        <section className="w-full rounded-2xl bg-white overflow-hidden border border-navy-deep/12 shadow-[0_2px_14px_rgba(0,58,117,0.04)]">
+          {/* Filete superior discreto na paleta do clube */}
+          <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+            {Array.from({ length: 30 }).map((_, idx) => (
+              <span
+                key={idx}
+                className={`flex-1 h-full ${
+                  idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="p-3.5 sm:p-5 flex flex-col gap-3.5">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-navy-deep/8 flex-wrap">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="material-symbols-outlined text-primary-container text-[20px] shrink-0">admin_panel_settings</span>
+                <h3 className="font-headline-sm text-sm sm:text-base font-bold text-navy-deep tracking-wide truncate">
+                  Painel da Diretoria
+                </h3>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant tabular-nums">
+                <span>Mensal <strong className="text-navy-deep">R$ {prices.mensalista}</strong></span>
+                <span className="text-outline">·</span>
+                <span>Avulso <strong className="text-navy-deep">R$ {prices.avulso}</strong></span>
+                <span className="text-outline">·</span>
+                <span>Multa <strong className="text-primary-container">R$ {prices.multa}</strong></span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              {/* Ação principal: Abrir Lista */}
+              <button
+                type="button"
+                onClick={handleReleaseNextPelada}
+                disabled={isReleasingList}
+                className="min-h-[44px] py-2.5 px-3 bg-primary-container hover:bg-[#c80510] text-white rounded-xl font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all disabled:opacity-50"
+                title="Liberar lista da próxima pelada: confirma todos os mensalistas automaticamente com presença garantida"
+              >
+                <span className="material-symbols-outlined text-[18px] shrink-0">rule_folder</span>
+                <span className="truncate">{isReleasingList ? 'LIBERANDO...' : 'ABRIR LISTA'}</span>
+              </button>
+
+              {/* Time da Semana */}
+              <button
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('oa_open_cover_modal'));
+                }}
+                className="min-h-[44px] py-2.5 px-3 bg-surface-container-low/80 hover:bg-surface-container text-navy-deep border border-navy-deep/12 rounded-xl font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                title="Publicar ou editar a foto do Time da Semana da rodada anterior"
+              >
+                <span className="material-symbols-outlined text-[18px] text-navy-deep shrink-0">photo_library</span>
+                <span className="truncate">TIME DA SEMANA</span>
+              </button>
+
+              {/* Histórico */}
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('oa_open_history_tab', 'true');
+                  onPageChange(Page.TeamBalancing);
+                }}
+                className="min-h-[44px] py-2.5 px-3 bg-surface-container-low/80 hover:bg-surface-container text-navy-deep border border-navy-deep/12 rounded-xl font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                title="Procurar peladas encerradas no histórico e fazer alterações de presença ou multas"
+              >
+                <span className="material-symbols-outlined text-[18px] text-navy-deep shrink-0">history</span>
+                <span className="truncate">HISTÓRICO</span>
+              </button>
+
+              {/* Novo Atleta */}
+              <button
+                type="button"
+                onClick={() => setIsAddingManual(true)}
+                className="min-h-[44px] py-2.5 px-3 bg-surface-container-low/80 hover:bg-surface-container text-navy-deep border border-navy-deep/12 rounded-xl font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                title="Cadastrar novo atleta manualmente no sistema"
+              >
+                <span className="material-symbols-outlined text-[18px] text-navy-deep shrink-0">person_add</span>
+                <span className="truncate">NOVO ATLETA</span>
+              </button>
+
+              {/* Valores & Pix */}
+              <button
+                type="button"
+                onClick={() => {
+                  setPriceForm(prices);
+                  setPixForm(pixConfig);
+                  setIsEditingPrices(true);
+                }}
+                className="col-span-2 sm:col-span-1 min-h-[44px] py-2.5 px-3 bg-navy-deep hover:bg-[#002e5e] text-white rounded-xl font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                title="Definir valores de Avulsos, Mensalistas, Multas e Chave Pix"
+              >
+                <PixIcon className="w-4 h-4" color="#ffffff" />
+                <span className="truncate">VALORES &amp; PIX</span>
+              </button>
+            </div>
+
+            {/* Sub-controles operacionais da Diretoria */}
+            <div className="flex flex-col divide-y divide-navy-deep/8 border-t border-navy-deep/8 pt-1">
+              {/* Lembrete Push de Véspera */}
+              <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-navy-deep/8 text-navy-deep flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[18px]">schedule_send</span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-navy-deep leading-tight">
+                      Lembrete Push de Véspera
+                      <span className="font-medium text-emerald-700 ml-1.5">· Ativo</span>
+                    </p>
+                    <p className="text-[11px] text-on-surface-variant truncate tabular-nums">
+                      {pendingPlayersList.length} atleta(s) pendente(s) · Envio automático na véspera
+                      {lastAutoEveSentAt ? ` (último: ${new Date(lastAutoEveSentAt).toLocaleDateString('pt-BR')})` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSendReminderToPending}
+                  disabled={isSendingPendingPush || pendingPlayersList.length === 0}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-surface-container-low text-navy-deep border border-navy-deep/20 font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0 disabled:opacity-50 tabular-nums"
+                  title="Disparar notificação push agora exclusivamente para os atletas com status Pendente"
+                >
+                  <span className="material-symbols-outlined text-[16px]">notifications_active</span>
+                  <span>
+                    {isSendingPendingPush
+                      ? 'Enviando...'
+                      : `Lembrar Pendentes (${pendingPlayersList.length})`}
+                  </span>
+                </button>
+              </div>
+
+              {/* Regra de Pagamento 18h (Retirada e Vaga ao Suplente) */}
+              {(() => {
+                const unpaidPlan = getUnpaidOverduePlan(players, match);
+                if (unpaidPlan.unpaidConfirmedAll.length === 0) return null;
+                const showAction = unpaidPlan.isPastDeadline && unpaidPlan.isInEnforcementWindow && unpaidPlan.overdueToRemove.length > 0;
+                const handleEnforceUnpaid = async () => {
+                  if (isRemovingUnpaid) return;
+                  const removedList = unpaidPlan.overdueToRemove.map(p => `• ${p.name}`).join('\n');
+                  const promotedList = unpaidPlan.promotedPreview.length > 0
+                    ? `\n\nSuplente(s) que assumirão a vaga:\n${unpaidPlan.promotedPreview.map(p => `• ${p.name}`).join('\n')}`
+                    : '\n\nNão há suplentes elegíveis na fila no momento; as vagas ficarão abertas.';
+                  const protectedNote = unpaidPlan.inReviewProtected.length > 0
+                    ? `\n\n(${unpaidPlan.inReviewProtected.length} atleta(s) com comprovante em conferência serão mantidos.)`
+                    : '';
+
+                  if (!confirm(
+                    `Retirar ${unpaidPlan.overdueToRemove.length} atleta(s) avulso(s) sem pagamento até às 18h da véspera?\n\n${removedList}${promotedList}${protectedNote}`
+                  )) return;
+
+                  setIsRemovingUnpaid(true);
+                  try {
+                    const res = await removeUnpaidAndPromoteSuplentes(players, match, user?.uid);
+                    alert(
+                      `✅ ${res.removedNames.length} atleta(s) retirado(s) da lista!` +
+                      (res.promotedNames.length > 0 ? `\n\n⬆️ Suplente(s) promovido(s): ${res.promotedNames.join(', ')}` : '') +
+                      (res.protectedCount > 0 ? `\n\n🛡️ ${res.protectedCount} com comprovante em conferência mantido(s).` : '')
+                    );
+                  } catch {
+                    alert('Erro ao retirar atletas não pagos. Tente novamente.');
+                  } finally {
+                    setIsRemovingUnpaid(false);
+                  }
+                };
+
+                return (
+                  <div className={`pt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                    showAction ? 'bg-primary-container/[0.04] -mx-3.5 sm:-mx-5 -mb-3.5 sm:-mb-5 mt-1 px-3.5 sm:px-5 py-3 border-t border-primary-container/20' : ''
+                  }`}>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        showAction ? 'bg-primary-container text-white' : 'bg-navy-deep/8 text-navy-deep'
+                      }`}>
+                        <span className="material-symbols-outlined text-[18px]">
+                          {showAction ? 'person_remove' : 'payments'}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-navy-deep leading-tight">
+                          {showAction ? 'Prazo 18h Vencido · Avulsos Sem Pagamento' : 'Controle de Pagamento (Prazo 18h)'}
+                        </p>
+                        <p className="text-[11px] text-on-surface-variant tabular-nums">
+                          {showAction
+                            ? `${unpaidPlan.overdueToRemove.length} pronto(s) para retirada` +
+                              (unpaidPlan.promotedPreview.length > 0 ? ` · ${unpaidPlan.promotedPreview.length} suplente(s) assumirão` : ' · vagas ficarão abertas') +
+                              (unpaidPlan.inReviewProtected.length > 0 ? ` · ${unpaidPlan.inReviewProtected.length} em conferência protegido(s)` : '')
+                            : `${unpaidPlan.unpaidConfirmedAll.length} avulso(s) aguardando pagamento até ${unpaidPlan.deadlineInfo.formattedDeadline}` +
+                              (unpaidPlan.inReviewProtected.length > 0 ? ` (${unpaidPlan.inReviewProtected.length} em conferência)` : '')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {showAction && (
+                      <button
+                        type="button"
+                        onClick={handleEnforceUnpaid}
+                        disabled={isRemovingUnpaid}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-primary-container hover:bg-[#c80510] text-white font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0 disabled:opacity-50 tabular-nums"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+                        <span>
+                          {isRemovingUnpaid
+                            ? 'Atualizando...'
+                            : `Retirar e Dar Vaga (${unpaidPlan.overdueToRemove.length})`}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* BARRA DISCRETA DE NOTIFICAÇÕES & APITO DO JUIZ */}
+      {notificationStatus === 'granted' ? (
+        <div className="w-full rounded-2xl bg-white border border-navy-deep/10 px-3.5 sm:px-4 py-2.5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-navy-deep/6 text-navy-deep flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[19px]">sports</span>
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-navy-deep leading-tight truncate">
+                  Notificações &amp; Apito ativos
+                </p>
+                <p className="text-[11px] text-on-surface-variant truncate">
+                  Alertas de lista, sorteio e início da pelada habilitados.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowNotifTools(prev => !prev)}
+              className="min-h-[38px] px-3 rounded-lg text-xs font-bold text-navy-deep hover:bg-surface-container-low border border-navy-deep/12 flex items-center gap-1 shrink-0 transition-colors"
+              aria-expanded={showNotifTools}
+            >
+              <span>Testar</span>
+              <span className="material-symbols-outlined text-[17px]">
+                {showNotifTools ? 'expand_less' : 'expand_more'}
+              </span>
+            </button>
+          </div>
+
+          {showNotifTools && (
+            <div className="pt-2.5 border-t border-navy-deep/8 flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => playWhistleSound('double')}
+                className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-navy-deep border border-navy-deep/12 font-label-md text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                title="Tocar som oficial do apito de arbitragem via Web Audio"
+              >
+                <span className="material-symbols-outlined text-[16px]">volume_up</span>
+                <span>Testar Apito</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await testBackgroundPush(user?.uid, currentPlayer?.id, 5);
+                  if (!res.ok) {
+                    alert(res.error || 'Não foi possível agendar o push em segundo plano.');
+                  }
+                }}
+                className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-navy-deep hover:bg-[#002e5e] text-white font-label-md text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                title="Agenda um push real em 5 segundos para testar com o app minimizado ou fechado"
+              >
+                <span className="material-symbols-outlined text-[16px]">notifications_paused</span>
+                <span>Testar 2º Plano (5s)</span>
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="w-full rounded-2xl bg-navy-deep text-white p-3.5 sm:p-4 border border-navy-deep flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white/12 border border-white/15 text-amber-300 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[22px]">sports</span>
+            </div>
+            <div className="min-w-0">
+              <h4 className="font-headline-sm text-sm font-bold text-white leading-tight">
+                Ative o Apito e as Notificações
+              </h4>
+              <p className="text-[11px] text-white/80 leading-snug mt-0.5">
+                Receba alertas ao abrir a lista, sortear equipes, iniciar e encerrar a pelada.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={() => playWhistleSound('double')}
+              className="min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-label-md text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
+              title="Tocar som oficial do apito de arbitragem via Web Audio"
+            >
+              <span className="material-symbols-outlined text-[16px]">volume_up</span>
+              <span>Ouvir Apito</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await requestNotificationPermission(user?.uid, currentPlayer?.id);
+                if (ok) {
+                  playWhistleSound('double');
+                  alert("🔔 Notificações ativadas! O apito do juiz tocará no seu celular e no PC.");
+                }
+              }}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-primary-container hover:bg-[#c80510] text-white font-label-md text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-[16px]">notifications_active</span>
+              <span>Ativar no Celular</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* TIME CAPA DA SEMANA (FOTO OFICIAL PÓS-PELADA & DESTAQUE NO INSTAGRAM) */}
       <CoverTeamSection

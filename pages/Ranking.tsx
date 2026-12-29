@@ -186,227 +186,238 @@ const Ranking: React.FC<RankingProps> = ({
   const seasonOptions = Array.from(new Set([activeSeason, ...archivedSeasons])).sort((a, b) => b - a);
 
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto pb-6 gap-4 animate-fade-in">
-      {/* BARRA DE RESUMO + EXPORTAR ZAP */}
-      <div className="w-full rounded-2xl bg-surface-container-lowest p-3.5 sm:p-4 shadow-xs border border-surface-container-high/50 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-              isViewingArchive
-                ? 'bg-navy-deep/10 text-navy-deep border-navy-deep/20'
-                : 'bg-amber-500/15 text-amber-600 border-amber-500/30'
-            }`}>
-              <span className="material-symbols-outlined text-[22px]">
-                {isViewingArchive ? 'inventory_2' : 'emoji_events'}
-              </span>
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-headline-sm text-sm sm:text-base text-navy-deep font-bold">
-                  Temporada {selectedSeason}
-                </span>
-                {isViewingArchive && (
-                  <span className="bg-navy-deep text-white text-[10px] px-2 py-0.5 rounded-full uppercase font-bold">
-                    Arquivo
-                  </span>
-                )}
-                <span className="bg-secondary-fixed text-on-secondary-fixed text-[10px] px-2 py-0.5 rounded-full uppercase font-bold">
-                  {totalMetricCount} {activeMeta.shortLabel}
+    <div className="flex flex-col w-full max-w-4xl mx-auto pb-6 gap-4 animate-fade-in">
+      {/* BARRA DE RESUMO + ABAS + EXPORTAR ZAP */}
+      <section className="w-full rounded-2xl bg-white overflow-hidden border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)]">
+        {/* Filete xadrez Croácia sutil */}
+        <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+          {Array.from({ length: 30 }).map((_, idx) => (
+            <span
+              key={idx}
+              className={`flex-1 h-full ${
+                idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="p-4 sm:p-5 flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                isViewingArchive
+                  ? 'bg-navy-deep text-white'
+                  : 'bg-amber-500/15 text-amber-700 border border-amber-400/40'
+              }`}>
+                <span className="material-symbols-outlined text-[21px]">
+                  {isViewingArchive ? 'inventory_2' : 'emoji_events'}
                 </span>
               </div>
-              <span className="font-body-sm text-xs text-outline block">
-                {isViewingArchive
-                  ? `Arquivo oficial • ${activeMeta.title} • ${sortedPlayers.length} atletas`
-                  : `${activeMeta.title} • ${sortedPlayers.length} atletas`}
-              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-headline-sm text-base sm:text-lg text-navy-deep font-bold tracking-wide tabular-nums">
+                    Temporada {selectedSeason}
+                  </h2>
+                  {isViewingArchive && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-navy-deep bg-navy-deep/8 border border-navy-deep/15 px-2 py-0.5 rounded-md">
+                      Arquivo
+                    </span>
+                  )}
+                </div>
+                <p className="font-body-sm text-xs text-on-surface-variant tabular-nums">
+                  {activeMeta.title} · <strong className="text-navy-deep">{totalMetricCount} {activeMeta.shortLabel.toLowerCase()}</strong> · {sortedPlayers.length} atletas
+                </p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleExportWhatsApp}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-navy-deep hover:bg-[#002e5e] text-white font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0"
+            >
+              <span className="material-symbols-outlined text-[17px]">share</span>
+              <span>{exportFeedback ? 'COPIADO!' : `ZAP ${activeMeta.exportTitle}`}</span>
+            </button>
           </div>
 
-          <button 
-            onClick={handleExportWhatsApp}
-            className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-headline-sm text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
-          >
-            <span className="material-symbols-outlined text-[16px]">share</span>
-            <span>{exportFeedback ? 'COPIADO!' : `ZAP ${activeMeta.exportTitle}`}</span>
-          </button>
-        </div>
-
-        {/* Abas de Ranking (Temporada 2027 & Arquivos) */}
-        <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-surface-container-high/40">
-          {(['gols', 'assists', 'vitorias', 'goleiros'] as const).map((tabKey) => {
-            const meta = tabMeta[tabKey];
-            const active = rankingTab === tabKey;
-            return (
-              <button
-                key={tabKey}
-                type="button"
-                onClick={() => setRankingTab(tabKey)}
-                className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all active:scale-95 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 ${
-                  active
-                    ? 'bg-primary-container text-white shadow-xs'
-                    : 'bg-surface-container-low hover:bg-surface-container text-navy-deep'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[15px]">{meta.icon}</span>
-                <span className="truncate">{meta.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Seletor de Temporada (Ativa + Arquivadas) */}
-        {seasonOptions.length > 1 && (
-          <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-surface-container-high/40">
-            {seasonOptions.map((yr) => {
-              const isSelected = yr === selectedSeason;
-              const isArchiveTab = yr !== activeSeason;
+          {/* Abas de Ranking */}
+          <div className="grid grid-cols-4 gap-1 p-1 bg-surface-container-low rounded-xl border border-navy-deep/8">
+            {(['gols', 'assists', 'vitorias', 'goleiros'] as const).map((tabKey) => {
+              const meta = tabMeta[tabKey];
+              const active = rankingTab === tabKey;
               return (
                 <button
-                  key={yr}
+                  key={tabKey}
                   type="button"
-                  onClick={() => setSelectedSeason(yr)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1 ${
-                    isSelected
-                      ? 'bg-navy-deep text-white shadow-xs'
-                      : 'bg-surface-container hover:bg-surface-container-high text-navy-deep'
+                  onClick={() => setRankingTab(tabKey)}
+                  className={`min-h-[42px] py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all active:scale-95 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 ${
+                    active
+                      ? 'bg-primary-container text-white shadow-xs'
+                      : 'text-navy-deep hover:bg-white'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[14px]">
-                    {isArchiveTab ? 'inventory_2' : 'bolt'}
-                  </span>
-                  <span>{isArchiveTab ? `Arquivo ${yr}` : `Atual ${yr}`}</span>
+                  <span className="material-symbols-outlined text-[16px]">{meta.icon}</span>
+                  <span className="truncate">{meta.shortLabel}</span>
                 </button>
               );
             })}
           </div>
-        )}
 
-        {/* Resumo do arquivo histórico */}
-        {isViewingArchive && archivedData && (
-          <div className="rounded-xl bg-amber-50/70 border border-amber-200 p-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950">
-            <span className="font-semibold">
-              📁 Encerrada em {new Date(archivedData.archivedAt).toLocaleDateString('pt-BR')}
-            </span>
-            <span className="font-bold">
-              {archivedData.summary.totalAssists} assistências • {archivedData.summary.totalMatches + archivedData.summary.totalSessions} registros de jogo
-            </span>
-          </div>
-        )}
+          {/* Seletor de Temporada */}
+          {seasonOptions.length > 1 && (
+            <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-navy-deep/8">
+              <span className="text-[11px] font-semibold text-on-surface-variant mr-1">Temporada:</span>
+              {seasonOptions.map((yr) => {
+                const isSelected = yr === selectedSeason;
+                const isArchiveTab = yr !== activeSeason;
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => setSelectedSeason(yr)}
+                    className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 flex items-center gap-1 tabular-nums ${
+                      isSelected
+                        ? 'bg-navy-deep text-white'
+                        : 'bg-surface-container-low hover:bg-surface-container text-navy-deep border border-navy-deep/10'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[14px]">
+                      {isArchiveTab ? 'inventory_2' : 'bolt'}
+                    </span>
+                    <span>{isArchiveTab ? `Arquivo ${yr}` : `Atual ${yr}`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-        {isViewingArchive && isLoadingArchive && (
-          <div className="text-xs text-outline font-semibold animate-pulse">
-            Carregando arquivo da Temporada {selectedSeason}...
-          </div>
-        )}
+          {/* Resumo do arquivo histórico */}
+          {isViewingArchive && archivedData && (
+            <div className="rounded-xl bg-amber-50/75 border border-amber-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-950 tabular-nums">
+              <span className="font-semibold">
+                Encerrada em {new Date(archivedData.archivedAt).toLocaleDateString('pt-BR')}
+              </span>
+              <span className="font-bold">
+                {archivedData.summary.totalAssists} assistências · {archivedData.summary.totalMatches + archivedData.summary.totalSessions} registros
+              </span>
+            </div>
+          )}
 
-        {isViewingArchive && archiveError && (
-          <div className="rounded-xl bg-error-container/25 border border-error-container px-3 py-2 text-xs font-semibold text-on-error-container">
-            {archiveError}
-          </div>
-        )}
-      </div>
+          {isViewingArchive && isLoadingArchive && (
+            <div className="text-xs text-on-surface-variant font-semibold">
+              Carregando arquivo da Temporada {selectedSeason}...
+            </div>
+          )}
 
-      {/* PÓDIO DOS ARTILHEIROS (RESPONSIVO EM 3 COLUNAS NO MOBILE E DESKTOP) */}
-      <section className="grid grid-cols-3 gap-2 sm:gap-4 items-end pt-2">
-        {/* #2 CARD - SILVER */}
-        <div className="relative rounded-2xl p-2.5 sm:p-4 bg-surface-container-lowest shadow-sm flex flex-col items-center text-center gap-1 border border-surface-container-high/50">
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface font-label-caps text-[11px] sm:text-xs font-bold">
+          {isViewingArchive && archiveError && (
+            <div className="rounded-xl bg-primary-container/8 border border-primary-container/25 px-3 py-2 text-xs font-semibold text-primary-container">
+              {archiveError}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* PÓDIO */}
+      <section className="grid grid-cols-3 gap-2 sm:gap-4 items-end pt-3">
+        {/* #2 - PRATA */}
+        <div className="relative rounded-2xl p-2.5 sm:p-4 bg-white border border-navy-deep/12 shadow-[0_2px_10px_rgba(0,58,117,0.04)] flex flex-col items-center text-center gap-1">
+          <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-surface-container text-navy-deep font-label-caps text-[11px] sm:text-xs font-bold flex items-center justify-center tabular-nums">
             2º
-          </div>
-          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-slate-300 my-0.5 shadow-xs">
+          </span>
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-slate-300 my-1 bg-surface-container">
             <img src={top2.photoUrl} alt={top2.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
           </div>
           <span className="font-headline-sm text-xs sm:text-sm text-navy-deep font-bold truncate w-full">
             {top2.name}
           </span>
-          <span className="text-[10px] text-outline truncate w-full">
+          <span className="text-[11px] text-on-surface-variant truncate w-full">
             {top2.position}
           </span>
-          <div className="flex items-baseline gap-1 mt-1 bg-surface-container-low px-2.5 py-0.5 rounded-full">
-            <span className="font-scoreboard-num text-xl sm:text-2xl text-navy-deep leading-none font-bold">
+          <div className="flex items-baseline gap-1 mt-1 tabular-nums">
+            <span className="font-scoreboard-num text-2xl sm:text-3xl text-navy-deep leading-none font-bold">
               {getMetricValue(top2)}
             </span>
-            <span className="font-label-caps text-[9px] sm:text-[10px] text-outline">{getMetricLabel(getMetricValue(top2))}</span>
+            <span className="font-label-caps text-[9px] sm:text-[10px] text-on-surface-variant">{getMetricLabel(getMetricValue(top2))}</span>
           </div>
         </div>
 
-        {/* #1 CARD - GOLDEN ELEVATED */}
-        <div className="relative rounded-2xl p-3 sm:p-5 bg-gradient-to-b from-amber-500/15 via-surface-container-lowest to-surface-container-lowest border-2 border-amber-400 shadow-lg flex flex-col items-center text-center gap-1 -translate-y-2">
-          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center text-on-primary-fixed shadow-sm font-bold">
-            <span className="material-symbols-outlined text-[16px] sm:text-[20px] text-canvas-white">military_tech</span>
+        {/* #1 - OURO DESTACADO */}
+        <div className="relative rounded-2xl p-3 sm:p-5 bg-gradient-to-b from-amber-50 via-white to-white border-2 border-amber-400 shadow-[0_10px_28px_rgba(0,58,117,0.08)] flex flex-col items-center text-center gap-1 -translate-y-2">
+          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-amber-400 flex items-center justify-center text-slate-950 font-bold">
+            <span className="material-symbols-outlined text-[17px] sm:text-[20px]">military_tech</span>
           </div>
 
-          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full overflow-hidden border-3 border-amber-400 my-0.5 shadow-sm">
+          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full overflow-hidden border-[3px] border-amber-400 my-1 bg-surface-container">
             <img src={top1.photoUrl} alt={top1.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
           </div>
 
           <span className="font-headline-sm text-xs sm:text-base text-navy-deep font-bold truncate w-full">
             {top1.name}
           </span>
-          <span className="text-[9px] sm:text-[10px] text-amber-800 bg-amber-400/25 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider truncate max-w-full">
-            👑 1º Lugar
+          <span className="text-[10px] sm:text-[11px] text-amber-800 font-bold uppercase tracking-wider truncate max-w-full">
+            1º Lugar
           </span>
 
-          <div className="flex items-baseline gap-1 mt-1 bg-amber-400/20 px-3 py-1 rounded-full">
-            <span className="font-scoreboard-num text-2xl sm:text-3xl text-primary-container leading-none font-bold">
+          <div className="flex items-baseline gap-1 mt-1 tabular-nums">
+            <span className="font-scoreboard-num text-3xl sm:text-4xl text-primary-container leading-none font-bold">
               {getMetricValue(top1)}
             </span>
             <span className="font-label-caps text-[10px] sm:text-xs text-navy-deep font-bold">{getMetricLabel(getMetricValue(top1))}</span>
           </div>
         </div>
 
-        {/* #3 CARD - BRONZE */}
-        <div className="relative rounded-2xl p-2.5 sm:p-4 bg-surface-container-lowest shadow-sm flex flex-col items-center text-center gap-1 border border-surface-container-high/50">
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-amber-700/20 text-amber-900 flex items-center justify-center font-label-caps text-[11px] sm:text-xs font-bold">
+        {/* #3 - BRONZE */}
+        <div className="relative rounded-2xl p-2.5 sm:p-4 bg-white border border-navy-deep/12 shadow-[0_2px_10px_rgba(0,58,117,0.04)] flex flex-col items-center text-center gap-1">
+          <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-amber-700/15 text-amber-900 font-label-caps text-[11px] sm:text-xs font-bold flex items-center justify-center tabular-nums">
             3º
-          </div>
-          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-amber-700/30 my-0.5 shadow-xs">
+          </span>
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-amber-700/35 my-1 bg-surface-container">
             <img src={top3.photoUrl} alt={top3.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
           </div>
           <span className="font-headline-sm text-xs sm:text-sm text-navy-deep font-bold truncate w-full">
             {top3.name}
           </span>
-          <span className="text-[10px] text-outline truncate w-full">
+          <span className="text-[11px] text-on-surface-variant truncate w-full">
             {top3.position}
           </span>
-          <div className="flex items-baseline gap-1 mt-1 bg-surface-container-low px-2.5 py-0.5 rounded-full">
-            <span className="font-scoreboard-num text-xl sm:text-2xl text-navy-deep leading-none font-bold">
+          <div className="flex items-baseline gap-1 mt-1 tabular-nums">
+            <span className="font-scoreboard-num text-2xl sm:text-3xl text-navy-deep leading-none font-bold">
               {getMetricValue(top3)}
             </span>
-            <span className="font-label-caps text-[9px] sm:text-[10px] text-outline">{getMetricLabel(getMetricValue(top3))}</span>
+            <span className="font-label-caps text-[9px] sm:text-[10px] text-on-surface-variant">{getMetricLabel(getMetricValue(top3))}</span>
           </div>
         </div>
       </section>
 
-      {/* DEMAIS COLOCADOS (4º EM DIANTE - SEM REPETIR O PÓDIO) */}
+      {/* DEMAIS COLOCADOS (4º EM DIANTE) */}
       {restPlayers.length > 0 && (
         <section className="flex flex-col gap-2">
-          <div className="flex items-center justify-between px-1">
-            <span className="font-label-caps text-xs text-outline uppercase tracking-wider font-bold">
+          <div className="flex items-center justify-between px-1 tabular-nums">
+            <span className="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-wider font-bold">
               {activeMeta.listHeading} (4º AO {sortedPlayers.length}º)
             </span>
           </div>
 
-          <div className="w-full rounded-2xl bg-surface-container-lowest shadow-xs border border-surface-container-high/40 overflow-hidden divide-y divide-surface-container-high/40">
+          <div className="w-full rounded-2xl bg-white border border-navy-deep/12 shadow-[0_2px_12px_rgba(0,58,117,0.04)] overflow-hidden divide-y divide-navy-deep/8">
             {restPlayers.map((player, index) => {
               const rankPos = index + 4;
               const isUser = player.id === currentUser?.uid;
 
               return (
-                <div 
+                <div
                   key={player.id}
-                  className={`flex items-center justify-between p-3 transition-colors ${
-                    isUser 
-                      ? 'bg-secondary-fixed/30 border-l-4 border-l-secondary' 
-                      : 'hover:bg-surface-container-low/50'
+                  className={`flex items-center justify-between px-3.5 py-3 transition-colors ${
+                    isUser
+                      ? 'bg-navy-deep/[0.05] border-l-4 border-l-primary-container'
+                      : 'hover:bg-surface-container-low/60'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="font-scoreboard-num text-lg leading-none w-7 text-center shrink-0 text-outline">
+                    <span className="font-scoreboard-num text-lg leading-none w-7 text-center shrink-0 text-on-surface-variant tabular-nums">
                       {rankPos}º
                     </span>
 
-                    <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-surface-container shadow-xs">
+                    <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-surface-container border border-navy-deep/10">
                       <img src={player.photoUrl} alt={player.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     </div>
 
@@ -416,22 +427,22 @@ const Ranking: React.FC<RankingProps> = ({
                           {player.name}
                         </span>
                         {isUser && (
-                          <span className="text-[10px] font-bold text-secondary bg-secondary-fixed px-1.5 py-0.5 rounded uppercase shrink-0">
+                          <span className="text-[10px] font-bold text-navy-deep bg-navy-deep/10 px-1.5 py-0.5 rounded uppercase shrink-0">
                             Você
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-outline truncate">
+                      <span className="text-xs text-on-surface-variant truncate">
                         {player.position}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 pl-2">
+                  <div className="flex items-baseline gap-1.5 shrink-0 pl-2 tabular-nums">
                     <span className="font-scoreboard-num text-2xl text-primary-container font-bold leading-none">
                       {getMetricValue(player)}
                     </span>
-                    <span className="font-label-caps text-outline text-[11px]">
+                    <span className="font-label-caps text-on-surface-variant text-[10px] sm:text-[11px]">
                       {getMetricLabel(getMetricValue(player))}
                     </span>
                   </div>

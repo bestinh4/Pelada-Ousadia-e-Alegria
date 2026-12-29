@@ -279,136 +279,149 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
   return (
     <div className="flex flex-col w-full max-w-4xl mx-auto pb-6 gap-4 animate-fade-in">
       {/* PAINEL DE OCUPAÇÃO E COMPARTILHAMENTO */}
-      <div className="w-full rounded-2xl bg-surface-container-lowest p-4 sm:p-5 shadow-[0_12px_36px_rgba(0,58,117,0.06)] border border-surface-container-high/40 flex flex-col gap-3.5">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0 border border-primary-container/20">
-              <span className="material-symbols-outlined text-[22px]">groups</span>
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-headline-sm text-sm sm:text-base text-navy-deep font-bold truncate">
-                  Lista Oficial • {confirmed.length}/{totalSlots} Confirmados
-                </h2>
-                {isEditingMatchDate && isCurrentUserAdmin ? (
-                  <div className="inline-flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-lg border border-primary-container/40">
-                    <input
-                      type="date"
-                      value={tempMatchDate}
-                      onChange={(e) => setTempMatchDate(e.target.value)}
-                      className="text-xs font-bold text-navy-deep bg-transparent outline-none cursor-pointer"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSaveNewMatchDate(tempMatchDate)}
-                      className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold"
-                    >
-                      Salvar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingMatchDate(false)}
-                      className="px-1.5 py-0.5 rounded bg-surface-container-high text-navy-deep text-[10px] font-bold"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ) : (
-                  <div className="inline-flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary-container/10 text-primary-container text-[11px] font-bold">
-                      <span className="material-symbols-outlined text-[13px]">event</span>
-                      <span>
+      <section className="w-full rounded-2xl bg-white overflow-hidden border border-navy-deep/12 shadow-[0_6px_24px_rgba(0,58,117,0.05)]">
+        {/* Filete xadrez Croácia sutil */}
+        <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+          {Array.from({ length: 30 }).map((_, idx) => (
+            <span
+              key={idx}
+              className={`flex-1 h-full ${
+                idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="p-4 sm:p-5 flex flex-col gap-3.5">
+          <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-navy-deep text-white flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[21px]">groups</span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-headline-sm text-base sm:text-lg text-navy-deep font-bold tracking-wide truncate tabular-nums">
+                    Lista Oficial · {confirmed.length}/{totalSlots}
+                  </h2>
+                  {isEditingMatchDate && isCurrentUserAdmin ? (
+                    <div className="inline-flex items-center gap-1.5 bg-surface-container-low px-2 py-1 rounded-lg border border-navy-deep/20">
+                      <input
+                        type="date"
+                        value={tempMatchDate}
+                        onChange={(e) => setTempMatchDate(e.target.value)}
+                        className="text-xs font-bold text-navy-deep bg-transparent outline-none cursor-pointer tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSaveNewMatchDate(tempMatchDate)}
+                        className="px-2 py-0.5 rounded-md bg-navy-deep text-white text-[11px] font-bold"
+                      >
+                        Salvar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingMatchDate(false)}
+                        className="px-1.5 py-0.5 rounded-md bg-surface-container-high text-navy-deep text-[11px] font-bold"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 tabular-nums">
+                      <span className="text-xs font-semibold text-primary-container">
                         {match?.date
                           ? new Date(match.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
                           : 'Definir Data'}
                       </span>
-                    </span>
-                    {isCurrentUserAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTempMatchDate(match?.date || new Date().toISOString().split('T')[0]);
-                          setIsEditingMatchDate(true);
-                        }}
-                        className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-bold transition-all active:scale-95"
-                        title="Alterar data da pelada"
-                      >
-                        <span className="material-symbols-outlined text-[12px]">edit_calendar</span>
-                        <span>Mudar Data</span>
-                      </button>
-                    )}
-                  </div>
-                )}
+                      {isCurrentUserAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTempMatchDate(match?.date || new Date().toISOString().split('T')[0]);
+                            setIsEditingMatchDate(true);
+                          }}
+                          className="inline-flex items-center gap-0.5 min-h-[28px] px-2 py-0.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-navy-deep border border-navy-deep/12 text-[11px] font-semibold transition-colors active:scale-95"
+                          title="Alterar data da pelada"
+                        >
+                          <span className="material-symbols-outlined text-[13px]">edit_calendar</span>
+                          <span>Alterar</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <p className="font-body-sm text-xs text-on-surface-variant truncate tabular-nums">
+                  {remainingSlots === 0
+                    ? 'Vagas completas · Novos confirmados entram na suplência'
+                    : `Restam ${remainingSlots} vaga(s) para fechar as 5 equipes`}
+                </p>
               </div>
-              <p className="font-body-sm text-xs text-outline truncate">
-                {remainingSlots === 0 
-                  ? 'Vagas completas • Novos confirmados entram na suplência'
-                  : `Restam ${remainingSlots} vagas para fechar as 5 equipes`}
-              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('oa_open_history_tab', 'true');
+                  onPageChange(Page.TeamBalancing);
+                }}
+                className="flex-1 sm:flex-initial min-h-[40px] py-2 px-3 rounded-xl bg-surface-container-low/80 hover:bg-surface-container text-navy-deep font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 border border-navy-deep/12 active:scale-95 transition-all"
+                title="Consultar ou editar peladas encerradas no histórico"
+              >
+                <span className="material-symbols-outlined text-[17px]">history</span>
+                <span>HISTÓRICO</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShareRoster}
+                className="flex-1 sm:flex-initial min-h-[40px] py-2 px-3.5 rounded-xl bg-navy-deep hover:bg-[#002e5e] text-white font-headline-sm text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0"
+              >
+                <span className="material-symbols-outlined text-[17px]">share</span>
+                <span>{copiedFeedback ? 'COPIADO!' : 'ZAP DA LISTA'}</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => {
-                localStorage.setItem('oa_open_history_tab', 'true');
-                onPageChange(Page.TeamBalancing);
-              }}
-              className="min-h-[40px] py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-navy-deep font-headline-sm text-xs font-bold flex items-center gap-1.5 border border-surface-container-high/60 active:scale-95 transition-all"
-              title="Consultar ou editar peladas encerradas no histórico"
-            >
-              <span className="material-symbols-outlined text-[18px]">history</span>
-              <span>HISTÓRICO</span>
-            </button>
+          {/* Barra de Progresso */}
+          <div className="w-full h-2 bg-navy-deep/8 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-primary-container transition-all duration-500"
+              style={{ width: `${Math.min(100, (confirmed.length / totalSlots) * 100)}%` }}
+            />
+          </div>
 
-            <button 
-              onClick={handleShareRoster}
-              className="min-h-[40px] py-2 px-3.5 rounded-xl bg-tertiary hover:opacity-95 text-on-tertiary font-headline-sm text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all shrink-0"
-            >
-              <span className="material-symbols-outlined text-[18px]">share</span>
-              <span>{copiedFeedback ? 'COPIADO!' : 'ZAP DA LISTA'}</span>
-            </button>
+          {/* 3 Indicadores Rápidos */}
+          <div className="grid grid-cols-3 divide-x divide-navy-deep/10 pt-1">
+            <div className="flex flex-col items-center justify-center px-2 py-1 text-center">
+              <span className="font-scoreboard-num text-2xl sm:text-[28px] leading-none text-navy-deep font-bold tabular-nums">
+                {confirmedField.length}/{fieldSlots}
+              </span>
+              <span className="text-[11px] text-on-surface-variant font-medium mt-1">
+                Linha
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center justify-center px-2 py-1 text-center">
+              <span className="font-scoreboard-num text-2xl sm:text-[28px] leading-none text-primary-container font-bold tabular-nums">
+                {confirmedGKs.length}/{gkSlots}
+              </span>
+              <span className="text-[11px] text-on-surface-variant font-medium mt-1">
+                Goleiros
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center justify-center px-2 py-1 text-center">
+              <span className="font-scoreboard-num text-2xl sm:text-[28px] leading-none text-amber-700 font-bold tabular-nums">
+                {waitingList.length}
+              </span>
+              <span className="text-[11px] text-on-surface-variant font-medium mt-1">
+                Suplentes
+              </span>
+            </div>
           </div>
         </div>
-
-        {/* Barra de Progresso */}
-        <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
-          <div 
-            className="h-full rounded-full bg-gradient-to-r from-navy-deep via-secondary to-primary-container transition-all duration-500" 
-            style={{ width: `${Math.min(100, (confirmed.length / totalSlots) * 100)}%` }}
-          ></div>
-        </div>
-
-        {/* 3 Indicadores Rápidos */}
-        <div className="grid grid-cols-3 gap-2">
-          <div className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low text-center border border-surface-container-high/40">
-            <span className="font-headline-sm text-sm sm:text-base text-navy-deep font-bold tabular-nums">
-              {confirmedField.length}/{fieldSlots}
-            </span>
-            <span className="text-[11px] text-on-surface-variant font-medium">
-              Linha
-            </span>
-          </div>
-
-          <div className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low text-center border border-surface-container-high/40">
-            <span className="font-headline-sm text-sm sm:text-base text-primary-container font-bold tabular-nums">
-              {confirmedGKs.length}/{gkSlots}
-            </span>
-            <span className="text-[11px] text-on-surface-variant font-medium">
-              Goleiros
-            </span>
-          </div>
-
-          <div className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low text-center border border-surface-container-high/40">
-            <span className="font-headline-sm text-sm sm:text-base text-amber-700 font-bold tabular-nums">
-              {waitingList.length}
-            </span>
-            <span className="text-[11px] text-on-surface-variant font-medium">
-              Suplentes
-            </span>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* BUSCA E FILTROS */}
       <div className="flex flex-col gap-2.5">
@@ -416,79 +429,85 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
           <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">
             search
           </span>
-          <input 
-            type="text" 
+          <input
+            type="text"
             id="player-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar atleta por nome ou posição..."
-            className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl bg-surface-container-lowest text-on-surface font-body-md text-sm shadow-xs outline-none placeholder:text-outline focus:bg-canvas-white transition-all border border-surface-container-high/50"
+            className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl bg-white text-navy-deep font-body-md text-sm outline-none placeholder:text-outline focus:border-navy-deep/40 transition-colors border border-navy-deep/12"
           />
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5 tabular-nums">
           {isCurrentUserAdmin && (
-            <button 
+            <button
+              type="button"
               onClick={() => setSelectedFilter('all')}
-              className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all active:scale-95 ${
-                selectedFilter === 'all' 
-                  ? 'bg-navy-deep text-on-secondary shadow-xs' 
-                  : 'bg-surface-container-lowest text-navy-deep border border-surface-container-high/40'
+              className={`whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-xl font-label-md text-xs font-bold transition-all active:scale-95 ${
+                selectedFilter === 'all'
+                  ? 'bg-navy-deep text-white'
+                  : 'bg-white text-navy-deep border border-navy-deep/12 hover:bg-surface-container-low'
               }`}
             >
               Todos ({players.length})
             </button>
           )}
-          <button 
+          <button
+            type="button"
             onClick={() => setSelectedFilter(isCurrentUserAdmin ? 'confirmed' : 'all')}
-            className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all active:scale-95 ${
+            className={`whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-xl font-label-md text-xs font-bold transition-all active:scale-95 ${
               (isCurrentUserAdmin ? selectedFilter === 'confirmed' : (selectedFilter === 'all' || selectedFilter === 'confirmed'))
-                ? 'bg-navy-deep text-on-secondary shadow-xs' 
-                : 'bg-surface-container-lowest text-navy-deep border border-surface-container-high/40'
+                ? 'bg-navy-deep text-white'
+                : 'bg-white text-navy-deep border border-navy-deep/12 hover:bg-surface-container-low'
             }`}
           >
             Confirmados ({confirmed.length})
           </button>
           {waitingList.length > 0 && (
-            <button 
+            <button
+              type="button"
               onClick={() => setSelectedFilter('waiting')}
-              className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all active:scale-95 ${
-                selectedFilter === 'waiting' 
-                  ? 'bg-amber-600 text-white shadow-xs' 
-                  : 'bg-amber-50 text-amber-900 border border-amber-300/60'
+              className={`whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-xl font-label-md text-xs font-bold transition-all active:scale-95 ${
+                selectedFilter === 'waiting'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-amber-50 text-amber-900 border border-amber-300/70'
               }`}
             >
               Suplentes ({waitingList.length})
             </button>
           )}
-          <button 
+          <button
+            type="button"
             onClick={() => setSelectedFilter('goalkeeper')}
-            className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all active:scale-95 ${
-              selectedFilter === 'goalkeeper' 
-                ? 'bg-navy-deep text-on-secondary shadow-xs' 
-                : 'bg-surface-container-lowest text-navy-deep border border-surface-container-high/40'
+            className={`whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-xl font-label-md text-xs font-bold transition-all active:scale-95 ${
+              selectedFilter === 'goalkeeper'
+                ? 'bg-navy-deep text-white'
+                : 'bg-white text-navy-deep border border-navy-deep/12 hover:bg-surface-container-low'
             }`}
           >
             Goleiros ({visibleBasePlayers.filter(p => p.position === 'Goleiro').length})
           </button>
           {isCurrentUserAdmin && (
             <>
-              <button 
+              <button
+                type="button"
                 onClick={() => setSelectedFilter('monthly')}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all active:scale-95 ${
-                  selectedFilter === 'monthly' 
-                    ? 'bg-navy-deep text-on-secondary shadow-xs' 
-                    : 'bg-surface-container-lowest text-navy-deep border border-surface-container-high/40'
+                className={`whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-xl font-label-md text-xs font-bold transition-all active:scale-95 ${
+                  selectedFilter === 'monthly'
+                    ? 'bg-navy-deep text-white'
+                    : 'bg-white text-navy-deep border border-navy-deep/12 hover:bg-surface-container-low'
                 }`}
               >
                 Mensalistas
               </button>
-              <button 
+              <button
+                type="button"
                 onClick={() => setSelectedFilter('guest')}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all active:scale-95 ${
-                  selectedFilter === 'guest' 
-                    ? 'bg-navy-deep text-on-secondary shadow-xs' 
-                    : 'bg-surface-container-lowest text-navy-deep border border-surface-container-high/40'
+                className={`whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-xl font-label-md text-xs font-bold transition-all active:scale-95 ${
+                  selectedFilter === 'guest'
+                    ? 'bg-navy-deep text-white'
+                    : 'bg-white text-navy-deep border border-navy-deep/12 hover:bg-surface-container-low'
                 }`}
               >
                 Avulsos
@@ -498,15 +517,18 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
         </div>
       </div>
 
+      {/* ALERTA DA REGRA DAS 18H (ADMIN) */}
       {isCurrentUserAdmin && unpaidPlan.isPastDeadline && unpaidPlan.isInEnforcementWindow && unpaidPlan.overdueToRemove.length > 0 && (
-        <div className="w-full rounded-2xl p-3.5 bg-red-50 border border-red-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
-          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <span className="material-symbols-outlined text-red-600 text-[22px] shrink-0">person_remove</span>
+        <div className="w-full rounded-2xl p-3.5 sm:p-4 bg-primary-container/[0.06] border border-primary-container/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-primary-container text-white flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[20px]">person_remove</span>
+            </div>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-bold text-red-900">
+              <p className="text-xs sm:text-sm font-bold text-navy-deep tabular-nums">
                 {unpaidPlan.overdueToRemove.length} avulso(s) sem pagamento após às 18h da véspera
               </p>
-              <p className="text-[11px] text-red-800/90">
+              <p className="text-[11px] text-on-surface-variant leading-snug">
                 {unpaidPlan.promotedPreview.length > 0
                   ? `Ao retirar, ${unpaidPlan.promotedPreview.length} suplente(s) (${unpaidPlan.promotedPreview.map(p => p.name).join(', ')}) assumem a(s) vaga(s).`
                   : 'Não há suplentes elegíveis na fila; as vagas ficarão abertas.'}
@@ -536,15 +558,15 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
                 setIsRemovingUnpaid(false);
               }
             }}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all shrink-0 disabled:opacity-50"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-primary-container hover:bg-[#c80510] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0 disabled:opacity-50"
           >
-            <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+            <span className="material-symbols-outlined text-[17px]">swap_horiz</span>
             <span>{isRemovingUnpaid ? 'Atualizando...' : 'Retirar e Dar Vaga'}</span>
           </button>
         </div>
       )}
 
-      {/* LISTA DE ATLETAS (SEM DUPLICIDADE DE TAGS OU DE FILA) */}
+      {/* LISTA DE ATLETAS */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5" id="player-roster-list">
         {filteredPlayers.length > 0 ? (
           filteredPlayers.map((player, idx) => {
@@ -557,40 +579,37 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
             const jerseyFormatted = String(jerseyNum).padStart(2, '0');
 
             return (
-              <div 
+              <div
                 key={player.id}
-                className={`player-card relative w-full rounded-2xl p-3.5 shadow-xs transition-all flex flex-col justify-between gap-2.5 border ${
-                  isAbsent 
-                    ? 'bg-surface-container-low/70 border-surface-container-high/30 opacity-75' 
+                className={`player-card relative w-full rounded-2xl p-3.5 transition-colors flex flex-col justify-between gap-2.5 border ${
+                  isAbsent
+                    ? 'bg-surface-container-low/75 border-navy-deep/8 opacity-75'
                     : waitingIdx >= 0
-                      ? 'bg-amber-50/40 border-amber-300/60'
-                      : 'bg-surface-container-lowest border-surface-container-high/40'
+                      ? 'bg-amber-50/45 border-amber-300/70'
+                      : 'bg-white border-navy-deep/10 shadow-[0_1px_6px_rgba(0,58,117,0.03)]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    {/* Número */}
-                    <span 
-                      className={`font-scoreboard-num text-2xl leading-none tracking-tight w-6 text-center shrink-0 tabular-nums ${
-                        isPresent 
-                          ? (isGK ? 'text-secondary' : 'text-primary-container') 
+                    <span
+                      className={`font-scoreboard-num text-2xl leading-none tracking-tight w-7 text-center shrink-0 tabular-nums ${
+                        isPresent
+                          ? (isGK ? 'text-navy-deep' : 'text-primary-container')
                           : 'text-outline'
                       }`}
                     >
                       {jerseyFormatted}
                     </span>
 
-                    {/* Avatar */}
-                    <div className={`relative w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container ${isAbsent ? 'grayscale' : ''}`}>
-                      <img 
-                        src={player.photoUrl} 
+                    <div className={`relative w-10 h-10 rounded-full overflow-hidden shrink-0 bg-surface-container border border-navy-deep/10 ${isAbsent ? 'grayscale' : ''}`}>
+                      <img
+                        src={player.photoUrl}
                         alt={player.name}
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
                       />
                     </div>
 
-                    {/* Nome, Posição e Categoria (Categoria visível apenas para Diretoria) */}
                     <div className="flex flex-col min-w-0 flex-1">
                       <span className={`font-headline-sm text-sm text-navy-deep font-bold truncate ${isAbsent ? 'line-through text-on-surface-variant' : ''}`}>
                         {player.name}
@@ -601,22 +620,22 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
                           <select
                             value={player.position}
                             onChange={(e) => handleQuickChangePosition(player.id, e.target.value)}
-                            className="text-[11px] font-bold text-navy-deep bg-surface-container-high/60 rounded px-1.5 py-0.5 border border-surface-container-high outline-none cursor-pointer hover:bg-surface-container"
+                            className="text-[11px] font-bold text-navy-deep bg-surface-container-low rounded-md px-1.5 py-0.5 border border-navy-deep/12 outline-none cursor-pointer hover:bg-surface-container"
                             title="Alterar posição do atleta"
                           >
-                            <option value="Goleiro">🧤 Goleiro</option>
-                            <option value="Zagueiro">🛡️ Zagueiro</option>
-                            <option value="Volante">⚓ Volante</option>
-                            <option value="Meia">🎯 Meia</option>
-                            <option value="Atacante">⚽ Atacante</option>
+                            <option value="Goleiro">Goleiro</option>
+                            <option value="Zagueiro">Zagueiro</option>
+                            <option value="Volante">Volante</option>
+                            <option value="Meia">Meia</option>
+                            <option value="Atacante">Atacante</option>
                           </select>
                         ) : (
-                          <span className="text-xs font-semibold text-navy-deep">{player.position}</span>
+                          <span className="text-xs font-medium text-on-surface-variant">{player.position}</span>
                         )}
                         {isCurrentUserAdmin && (
                           <>
                             <span className="text-outline text-xs">·</span>
-                            <span className="text-xs text-outline font-medium">
+                            <span className="text-[11px] text-on-surface-variant font-medium">
                               {player.playerType === 'mensalista' ? 'Mensalista' : 'Avulso'}
                             </span>
                           </>
@@ -625,58 +644,55 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
                     </div>
                   </div>
 
-                  {/* Status Único + Alertas de Exceção (Multas e Pendentes visíveis apenas para Diretoria) */}
+                  {/* Status e exceções */}
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     {isCurrentUserAdmin ? (
-                      <span 
+                      <button
+                        type="button"
                         onClick={() => handleToggleStatus(player)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-label-md text-[11px] font-bold select-none cursor-pointer hover:opacity-85 active:scale-95 ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-label-md text-[10px] font-bold uppercase tracking-wide select-none cursor-pointer hover:opacity-85 active:scale-95 ${
                           isPresent
-                            ? 'bg-tertiary-fixed text-on-tertiary-fixed'
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             : isAbsent
-                              ? 'bg-error-container text-on-error-container'
-                              : 'bg-surface-container-highest text-on-surface-variant'
+                              ? 'bg-primary-container/10 text-primary-container border border-primary-container/25'
+                              : 'bg-surface-container text-on-surface-variant border border-navy-deep/10'
                         }`}
                         title="Clique para alternar status"
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${
-                          isPresent ? 'bg-tertiary' : isAbsent ? 'bg-error' : 'bg-outline'
-                        }`}></span>
-                        {isPresent ? 'PRESENTE' : isAbsent ? 'AUSENTE' : 'PENDENTE'}
-                      </span>
+                        {isPresent ? 'Presente' : isAbsent ? 'Ausente' : 'Pendente'}
+                      </button>
                     ) : waitingIdx < 0 ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-label-md text-[11px] font-bold bg-tertiary-fixed text-on-tertiary-fixed">
-                        <span className="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
-                        CONFIRMADO
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg font-label-md text-[10px] font-bold uppercase tracking-wide bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        Confirmado
                       </span>
                     ) : null}
 
                     {waitingIdx >= 0 && (
-                      <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                        ⏳ #{waitingIdx + 1} Suplente
+                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md tabular-nums">
+                        #{waitingIdx + 1} Suplente
                       </span>
                     )}
 
                     {(player.hasNoShowFine || player.hasLateRemovalFine) && (
-                      <span className="text-[10px] font-bold text-red-800 bg-red-100 px-2 py-0.5 rounded">
-                        🚨 Multado {player.fineAmount ? `(R$ ${player.fineAmount})` : ''}
+                      <span className="text-[10px] font-bold text-primary-container bg-primary-container/10 border border-primary-container/20 px-2 py-0.5 rounded-md tabular-nums">
+                        Multado{player.fineAmount ? ` · R$ ${player.fineAmount}` : ''}
                       </span>
                     )}
 
                     {isCurrentUserAdmin && isPresent && waitingIdx < 0 && !isAvulsoExemptOrPaid(player, match) && hasPendingReceiptReview(player) && (
-                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
-                        📋 Comprovante em análise
+                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">
+                        Em análise
                       </span>
                     )}
 
                     {isCurrentUserAdmin && isPresent && waitingIdx < 0 && unpaidPlan.isPastDeadline && !isAvulsoExemptOrPaid(player, match) && !hasPendingReceiptReview(player) && (
-                      <span className="text-[10px] font-bold text-red-800 bg-red-100 px-2 py-0.5 rounded">
-                        ⏰ Sem pagamento (18h)
+                      <span className="text-[10px] font-bold text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-md">
+                        Sem pgto (18h)
                       </span>
                     )}
 
                     {isCurrentUserAdmin && isAbsent && player.removedForUnpaidMatchDate && player.removedForUnpaidMatchDate === match?.date && (
-                      <span className="text-[10px] font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md">
                         Retirado (18h)
                       </span>
                     )}
@@ -685,20 +701,22 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
 
                 {/* Ações do Administrador */}
                 {isCurrentUserAdmin && (
-                  <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-surface-container-high/40 flex-wrap">
+                  <div className="flex items-center justify-end gap-3 pt-2 border-t border-navy-deep/8 flex-wrap">
                     {waitingIdx >= 0 && (
                       <button
+                        type="button"
                         onClick={() => handlePullToMatch(player.id)}
-                        className="text-[11px] font-bold text-primary-container hover:underline flex items-center gap-0.5 active:scale-95"
+                        className="min-h-[30px] text-[11px] font-bold text-primary-container hover:underline flex items-center gap-0.5 active:scale-95"
                         title="Promover da fila de espera para confirmado"
                       >
-                        <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
+                        <span className="material-symbols-outlined text-[15px]">arrow_upward</span>
                         <span>Confirmar</span>
                       </button>
                     )}
 
                     {(player.hasNoShowFine || player.hasLateRemovalFine) && (
                       <button
+                        type="button"
                         onClick={async () => {
                           if (!confirm(`Confirmar quitação/remoção da multa de ${player.name}?`)) return;
                           await updateDoc(doc(db, "players", player.id), {
@@ -708,30 +726,32 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
                             fineReason: null
                           }).catch(() => {});
                         }}
-                        className="text-[11px] font-bold text-red-700 hover:underline flex items-center gap-0.5 active:scale-95"
+                        className="min-h-[30px] text-[11px] font-bold text-primary-container hover:underline flex items-center gap-0.5 active:scale-95"
                       >
-                        <span className="material-symbols-outlined text-[14px]">paid</span>
+                        <span className="material-symbols-outlined text-[15px]">paid</span>
                         <span>Quitar Multa</span>
                       </button>
                     )}
 
-                    <button 
+                    <button
+                      type="button"
                       onClick={() => handleToggleSuplentePenalty(player)}
-                      className={`text-[11px] font-bold flex items-center gap-0.5 active:scale-95 ${
-                        player.suplenteNextMatch ? 'text-amber-700 hover:underline' : 'text-outline hover:text-amber-700'
+                      className={`min-h-[30px] text-[11px] font-bold flex items-center gap-0.5 active:scale-95 ${
+                        player.suplenteNextMatch ? 'text-amber-800 hover:underline' : 'text-on-surface-variant hover:text-amber-800'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[14px]">
+                      <span className="material-symbols-outlined text-[15px]">
                         {player.suplenteNextMatch ? 'event_available' : 'person_cancel'}
                       </span>
-                      <span>{player.suplenteNextMatch ? 'Liberar da Suplência' : 'Suplente'}</span>
+                      <span>{player.suplenteNextMatch ? 'Liberar' : 'Suplente'}</span>
                     </button>
 
-                    <button 
+                    <button
+                      type="button"
                       onClick={() => openEditModal(player)}
-                      className="text-[11px] font-bold text-secondary flex items-center gap-0.5 hover:underline active:scale-95"
+                      className="min-h-[30px] text-[11px] font-bold text-navy-deep flex items-center gap-0.5 hover:underline active:scale-95"
                     >
-                      <span className="material-symbols-outlined text-[14px]">tune</span>
+                      <span className="material-symbols-outlined text-[15px]">tune</span>
                       <span>Editar</span>
                     </button>
                   </div>
@@ -740,7 +760,7 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
             );
           })
         ) : (
-          <div className="md:col-span-2 p-6 rounded-2xl bg-surface-container-lowest text-center text-outline text-xs border border-surface-container-high/40">
+          <div className="md:col-span-2 p-8 rounded-2xl bg-white text-center text-on-surface-variant text-sm border border-navy-deep/10">
             Nenhum atleta encontrado para o filtro selecionado.
           </div>
         )}
@@ -767,7 +787,6 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
                     <h3 className="font-headline-sm text-base sm:text-lg text-navy-deep font-bold uppercase truncate">
                       Editar Atleta (Admin)
                     </h3>
@@ -937,11 +956,11 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
                 >
                   Cancelar
                 </button>
-                <button 
+                <button
                   type="button"
                   onClick={handleSaveStats}
                   disabled={isSavingStats}
-                  className="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary-container to-primary-bright text-on-primary font-headline-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md shadow-primary/20 active:scale-95 transition-all disabled:opacity-50"
+                  className="px-4 sm:px-5 py-2.5 rounded-xl bg-primary-container hover:bg-[#c80510] text-white font-headline-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
                 >
                   <span>{isSavingStats ? 'Salvando...' : 'Salvar Alterações'}</span>
                 </button>

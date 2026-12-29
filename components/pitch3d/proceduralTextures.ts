@@ -93,16 +93,16 @@ export function createPitchTextures(maxAnisotropy: number, size = 512): PitchTex
       const dewBand = fbm2D(u * 6 + 3.1, v * 6 + 1.4, 3, 211);
       const puddleMask = Math.max(0, Math.min(1, (dewBand - 0.54) * 3.8));
 
-      // Cor base rica de grama de estádio
-      const baseR = stripe ? 32 : 24;
-      const baseG = stripe ? 148 : 124;
-      const baseB = stripe ? 76 : 62;
+      // Cor base rica e vibrante de grama de estádio society bem cuidada
+      const baseR = stripe ? 22 : 16;
+      const baseG = stripe ? 128 : 102;
+      const baseB = stripe ? 56 : 44;
 
-      const patchShift = (crossNoise - 0.5) * 26 + (bladeNoise - 0.5) * 18;
+      const patchShift = (crossNoise - 0.5) * 18 + (bladeNoise - 0.5) * 12;
       // Mistura leve para terra/grama rala na pequena área
-      const r = THREE.MathUtils.clamp(THREE.MathUtils.lerp(baseR + patchShift * 0.45, 92, wear * 0.34), 12, 255);
-      const g = THREE.MathUtils.clamp(THREE.MathUtils.lerp(baseG + patchShift, 118, wear * 0.25), 40, 255);
-      const b = THREE.MathUtils.clamp(THREE.MathUtils.lerp(baseB + patchShift * 0.4, 62, wear * 0.22), 18, 255);
+      const r = THREE.MathUtils.clamp(THREE.MathUtils.lerp(baseR + patchShift * 0.4, 82, wear * 0.36), 8, 255);
+      const g = THREE.MathUtils.clamp(THREE.MathUtils.lerp(baseG + patchShift, 100, wear * 0.28), 32, 255);
+      const b = THREE.MathUtils.clamp(THREE.MathUtils.lerp(baseB + patchShift * 0.35, 52, wear * 0.24), 14, 255);
 
       aImg.data[pIdx] = r;
       aImg.data[pIdx + 1] = g;
@@ -110,15 +110,15 @@ export function createPitchTextures(maxAnisotropy: number, size = 512): PitchTex
       aImg.data[pIdx + 3] = 255;
 
       // Heightfield para o normal map (lâminas + ruído)
-      heightField[idx] = bladeNoise * 0.58 + microBlade * 0.28 + crossNoise * 0.14 - wear * 0.2;
+      heightField[idx] = bladeNoise * 0.55 + microBlade * 0.22 + crossNoise * 0.23 - wear * 0.16;
 
       // Roughness linear (0 = espelho, 255 = fosco total)
-      // Grama normal ~0.78, faixas com orvalho ~0.34, áreas gastas ~0.92
-      let rough = stripe ? 0.68 : 0.78;
-      rough = THREE.MathUtils.lerp(rough, 0.31, puddleMask * 0.78);
-      rough = THREE.MathUtils.lerp(rough, 0.94, wear * 0.65);
-      rough += (bladeNoise - 0.5) * 0.1;
-      const rByte = Math.round(THREE.MathUtils.clamp(rough, 0.16, 0.98) * 255);
+      // Grama normal ~0.82, faixas com orvalho sutil ~0.42, áreas gastas ~0.94
+      let rough = stripe ? 0.76 : 0.85;
+      rough = THREE.MathUtils.lerp(rough, 0.42, puddleMask * 0.72);
+      rough = THREE.MathUtils.lerp(rough, 0.94, wear * 0.6);
+      rough += (bladeNoise - 0.5) * 0.08;
+      const rByte = Math.round(THREE.MathUtils.clamp(rough, 0.26, 0.98) * 255);
 
       rImg.data[pIdx] = rByte;
       rImg.data[pIdx + 1] = rByte;
@@ -177,9 +177,9 @@ export function createPitchTextures(maxAnisotropy: number, size = 512): PitchTex
     ctx.fill();
   };
 
-  drawMarkings(aCtx, 'rgba(246,250,248,0.92)', Math.max(3, size * 0.009));
-  // Linhas pintadas ficam um pouco mais lisas (roughness ~0.48)
-  drawMarkings(rCtx, 'rgb(122,122,122)', Math.max(3, size * 0.009));
+  drawMarkings(aCtx, 'rgba(232,239,235,0.9)', Math.max(3, size * 0.0085));
+  // Linhas pintadas ficam um pouco mais lisas (roughness ~0.58)
+  drawMarkings(rCtx, 'rgb(148,148,148)', Math.max(3, size * 0.0085));
 
   // Normal map derivado por filtro Sobel a partir do heightfield procedural
   const normalCanvas = document.createElement('canvas');
@@ -187,7 +187,7 @@ export function createPitchTextures(maxAnisotropy: number, size = 512): PitchTex
   normalCanvas.height = height;
   const nCtx = normalCanvas.getContext('2d')!;
   const nImg = nCtx.createImageData(width, height);
-  const strength = 2.6;
+  const strength = 1.7;
 
   for (let y = 0; y < height; y++) {
     const ym = Math.max(0, y - 1);
@@ -358,36 +358,71 @@ export function createBallTextures(maxAnisotropy: number) {
 export function createCroatiaBoardTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
-  canvas.height = 96;
+  canvas.height = 112;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#002c5c';
-  ctx.fillRect(0, 0, 1024, 96);
+  ctx.fillStyle = '#002147';
+  ctx.fillRect(0, 0, 1024, 112);
 
-  // Quadriculado vermelho e branco nas duas extremidades
-  const sq = 24;
+  // Quadriculado vermelho e branco nas duas extremidades (tom controlado para não estourar brilho)
+  const sq = 28;
   for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 8; col++) {
+    for (let col = 0; col < 6; col++) {
       const isRed = (row + col) % 2 === 0;
-      ctx.fillStyle = isRed ? '#e30613' : '#ffffff';
+      ctx.fillStyle = isRed ? '#c80815' : '#e6ebf0';
       ctx.fillRect(col * sq, row * sq, sq, sq);
-      ctx.fillRect(1024 - 8 * sq + col * sq, row * sq, sq, sq);
+      ctx.fillRect(1024 - 6 * sq + col * sq, row * sq, sq, sq);
     }
   }
 
-  // Faixas douradas sutis
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(0, 0, 1024, 4);
-  ctx.fillRect(0, 92, 1024, 4);
+  // Faixas douradas finas
+  ctx.fillStyle = '#eab308';
+  ctx.fillRect(0, 0, 1024, 5);
+  ctx.fillRect(0, 107, 1024, 5);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 34px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '900 32px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('OUSADIA & ALEGRIA  •  GRANJA CANTINHO DO CÉU', 512, 50);
+  ctx.fillText('OUSADIA & ALEGRIA  •  GRANJA CANTINHO DO CÉU', 512, 57);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+/**
+ * Textura alpha de rede quadriculada fina para as traves (evita diagonais de wireframe).
+ */
+export function createGoalNetTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  ctx.strokeStyle = 'rgba(241, 245, 249, 0.78)';
+  ctx.lineWidth = 2.2;
+  const step = 16;
+  for (let i = 0; i <= size; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(size, i);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
   tex.anisotropy = maxAnisotropy;
   return tex;
 }

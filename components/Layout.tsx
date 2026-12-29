@@ -59,20 +59,39 @@ const Layout: React.FC<LayoutProps> = ({
       {isChristmasThemeActive && <SnowEffect />}
 
       {/* FIXED TOP HEADER */}
-      <header className={`fixed top-0 left-0 right-0 z-50 pt-safe bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b ${isChristmasThemeActive ? 'border-amber-400/30' : 'border-surface-container-high/40'}`}>
-        <div className="h-14 sm:h-16 px-3 sm:px-6 max-w-5xl mx-auto flex items-center justify-between w-full gap-2">
+      <header className={`fixed top-0 left-0 right-0 z-50 pt-safe bg-white/95 backdrop-blur-xl border-b ${isChristmasThemeActive ? 'border-amber-400/35' : 'border-navy-deep/10'} shadow-[0_1px_10px_rgba(0,58,117,0.04)]`}>
+        {/* Assinatura visual sutil xadrez Croácia no topo */}
+        {!isChristmasThemeActive && (
+          <div className="flex h-[3px] w-full overflow-hidden" aria-hidden="true">
+            {Array.from({ length: 36 }).map((_, idx) => (
+              <span
+                key={idx}
+                className={`flex-1 h-full ${
+                  idx % 3 === 0 ? 'bg-primary-container' : idx % 3 === 1 ? 'bg-white' : 'bg-navy-deep'
+                }`}
+              />
+            ))}
+          </div>
+        )}
+
+        <div className="h-14 sm:h-15 px-3 sm:px-6 max-w-5xl mx-auto flex items-center justify-between w-full gap-2">
           {/* Brand Lockup with Real Logo */}
-          <div 
+          <button
+            type="button"
             onClick={() => onPageChange(Page.Dashboard)}
-            className="flex items-center gap-2.5 cursor-pointer select-none active:scale-[0.98] transition-transform duration-150 group min-w-0"
+            className="flex items-center gap-2.5 cursor-pointer select-none active:scale-[0.98] transition-transform duration-150 group min-w-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-deep/30 rounded-xl py-1"
           >
-            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${isChristmasThemeActive ? 'bg-gradient-to-br from-rose-500 via-amber-400 to-emerald-700' : 'bg-gradient-to-br from-amber-400 via-primary-container to-navy-deep'} p-[2px] flex items-center justify-center shadow-sm shrink-0 relative`}>
+            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${
+              isChristmasThemeActive
+                ? 'bg-gradient-to-br from-rose-500 via-amber-400 to-emerald-700 p-[2px]'
+                : 'bg-white border border-navy-deep/15 p-1 shadow-[0_1px_3px_rgba(0,58,117,0.08)]'
+            } flex items-center justify-center shrink-0 relative`}>
               {/* Gorro de Natal profissional vetorizado em SVG sobre o escudo */}
               {isChristmasThemeActive && <SantaHat size="md" />}
-              <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center p-1 overflow-hidden">
-                <img 
-                  src={MAIN_LOGO_URL} 
-                  alt="Ousadia & Alegria" 
+              <div className={`w-full h-full flex items-center justify-center overflow-hidden ${isChristmasThemeActive ? 'bg-white rounded-[10px] p-1' : ''}`}>
+                <img
+                  src={MAIN_LOGO_URL}
+                  alt="Ousadia & Alegria"
                   className="w-full h-full max-w-full max-h-full object-contain m-auto block"
                   referrerPolicy="no-referrer"
                 />
@@ -80,51 +99,51 @@ const Layout: React.FC<LayoutProps> = ({
             </div>
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-headline-sm sm:font-headline-lg-mobile text-sm sm:text-base text-navy-deep font-bold leading-none tracking-wide truncate">
-                  OUSADIA & ALEGRIA
+                <span className="font-headline-sm sm:font-headline-lg-mobile text-[15px] sm:text-base text-navy-deep font-bold leading-none tracking-[0.03em] truncate">
+                  OUSADIA &amp; ALEGRIA
                 </span>
                 {isChristmasThemeActive && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-r from-rose-600 to-emerald-600 text-white text-[9px] font-black uppercase tracking-wider shadow-2xs">
+                  <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-r from-rose-600 to-emerald-600 text-white text-[9px] font-black uppercase tracking-wider shrink-0">
                     Natal
                   </span>
                 )}
               </div>
-              <span className="font-label-md text-[11px] text-outline leading-none mt-1 truncate">
+              <span className="font-label-md text-[11px] text-on-surface-variant font-medium leading-none mt-1 truncate">
                 {isChristmasThemeActive ? `🎄 ${pageTitle} • Temporada Festiva` : pageTitle}
               </span>
             </div>
-          </div>
+          </button>
 
           {/* Right Action: Install Button (only if not installed) + Profile Access */}
           <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton variant="header" />
-            <button 
+            <button
+              type="button"
               onClick={() => onPageChange(Page.Profile)}
-              className={`h-9 pl-1.5 pr-2.5 rounded-full flex items-center gap-2 transition-all duration-150 active:scale-95 border ${
+              className={`min-h-[40px] pl-1.5 pr-3 rounded-full flex items-center gap-2 transition-all duration-150 active:scale-95 border touch-manipulation ${
                 currentPage === Page.Profile
-                  ? 'bg-navy-deep text-white border-navy-deep shadow-xs'
-                  : 'bg-surface-container-lowest hover:bg-surface-container text-navy-deep border-surface-container-high/60'
+                  ? 'bg-navy-deep text-white border-navy-deep shadow-[0_2px_8px_rgba(0,58,117,0.2)]'
+                  : 'bg-surface-container-low/70 hover:bg-surface-container text-navy-deep border-navy-deep/12'
               }`}
               title="Meu Perfil e Configurações"
             >
-              <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center overflow-hidden shrink-0">
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center overflow-hidden shrink-0 ${
+                currentPage === Page.Profile ? 'bg-white/15 ring-1 ring-white/30' : 'bg-navy-deep'
+              }`}>
                 {currentUser?.photoURL ? (
-                  <img 
-                    src={currentUser.photoURL} 
-                    alt="Perfil" 
-                    className="w-full h-full object-cover" 
+                  <img
+                    src={currentUser.photoURL}
+                    alt="Perfil"
+                    className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <span className="material-symbols-outlined text-on-primary text-[15px]">person</span>
+                  <span className="material-symbols-outlined text-white text-[16px]">person</span>
                 )}
               </div>
               <span className="text-xs font-bold whitespace-nowrap">
                 Perfil
               </span>
-              {isAdmin && (
-                <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-primary-container" title="Diretoria"></span>
-              )}
             </button>
           </div>
         </div>
@@ -139,14 +158,16 @@ const Layout: React.FC<LayoutProps> = ({
       </main>
 
       {/* FIXED BOTTOM NAVIGATION BAR */}
-      <nav 
-        className="fixed bottom-0 left-0 right-0 z-50 pb-safe bg-surface/95 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,58,117,0.08)] border-t border-surface-container-high/40 touch-manipulation"
+      <nav
+        aria-label="Navegação principal"
+        className="fixed bottom-0 left-0 right-0 z-50 pb-safe bg-white/95 backdrop-blur-xl shadow-[0_-2px_16px_rgba(0,58,117,0.06)] border-t border-navy-deep/10 touch-manipulation"
       >
-        <div className={`h-16 px-2 max-w-5xl mx-auto grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'} items-center`}>
+        <div className={`h-16 px-1.5 sm:px-4 max-w-5xl mx-auto grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'} items-center`}>
           {/* Tab 1: Início */}
           <button
+            type="button"
             onClick={() => onPageChange(Page.Dashboard)}
-            className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 h-full min-h-[48px] transition-colors duration-150 active:scale-95 touch-manipulation ${
               currentPage === Page.Dashboard
                 ? 'text-primary-container font-bold'
                 : 'text-on-surface-variant hover:text-navy-deep'
@@ -156,17 +177,18 @@ const Layout: React.FC<LayoutProps> = ({
               <motion.span
                 layoutId="oa-bottom-nav-indicator"
                 transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+                className="absolute top-0 w-9 h-[3px] rounded-b-full bg-primary-container"
               />
             )}
             <span className="material-symbols-outlined text-[22px]">dashboard</span>
-            <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Início</span>
+            <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap leading-none">Início</span>
           </button>
 
           {/* Tab 2: Presença */}
           <button
+            type="button"
             onClick={() => onPageChange(Page.PlayerList)}
-            className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 h-full min-h-[48px] transition-colors duration-150 active:scale-95 touch-manipulation ${
               currentPage === Page.PlayerList
                 ? 'text-primary-container font-bold'
                 : 'text-on-surface-variant hover:text-navy-deep'
@@ -176,39 +198,45 @@ const Layout: React.FC<LayoutProps> = ({
               <motion.span
                 layoutId="oa-bottom-nav-indicator"
                 transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+                className="absolute top-0 w-9 h-[3px] rounded-b-full bg-primary-container"
               />
             )}
             <span className="material-symbols-outlined text-[22px]">how_to_reg</span>
-            <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Presença</span>
+            <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap leading-none">Presença</span>
           </button>
 
           {/* Tab 3: Equipes & Sorteio (Center Action Button) */}
           <button
+            type="button"
             onClick={() => onPageChange(Page.TeamBalancing)}
-            className="relative flex flex-col items-center justify-center gap-0.5 h-full transition-transform duration-150 active:scale-95 group touch-manipulation"
+            className="relative flex flex-col items-center justify-center gap-0.5 h-full min-h-[48px] transition-transform duration-150 active:scale-95 group touch-manipulation"
           >
             {(currentPage === Page.TeamBalancing || currentPage === Page.ArenaPanel) && (
               <motion.span
                 layoutId="oa-bottom-nav-indicator"
                 transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep opacity-0"
+                className="absolute top-0 w-9 h-[3px] rounded-b-full bg-primary-container opacity-0"
               />
             )}
-            <div className={`w-10 h-10 -mt-3 rounded-full bg-gradient-to-br from-primary-container to-navy-deep flex items-center justify-center shadow-md shadow-primary/25 transition-transform duration-200 ${
-              currentPage === Page.TeamBalancing || currentPage === Page.ArenaPanel ? 'ring-2 ring-primary-bright scale-105' : ''
+            <div className={`w-11 h-11 -mt-4 rounded-full flex items-center justify-center ring-4 ring-white shadow-[0_4px_12px_rgba(0,58,117,0.22)] transition-all duration-200 ${
+              currentPage === Page.TeamBalancing || currentPage === Page.ArenaPanel
+                ? 'bg-primary-container scale-105'
+                : 'bg-navy-deep group-hover:bg-[#002e5e]'
             }`}>
-              <span className="material-symbols-outlined text-on-primary text-[22px]">groups</span>
+              <span className="material-symbols-outlined text-white text-[22px]">groups</span>
             </div>
-            <span className={`font-label-md text-[10px] sm:text-xs whitespace-nowrap ${
-              currentPage === Page.TeamBalancing || currentPage === Page.ArenaPanel ? 'text-primary-container font-bold' : 'text-on-surface-variant'
+            <span className={`font-label-md text-[10px] sm:text-xs whitespace-nowrap leading-none ${
+              currentPage === Page.TeamBalancing || currentPage === Page.ArenaPanel
+                ? 'text-primary-container font-bold'
+                : 'text-on-surface-variant font-medium'
             }`}>Equipes</span>
           </button>
 
           {/* Tab 4: Ranking */}
           <button
+            type="button"
             onClick={() => onPageChange(Page.Ranking)}
-            className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 h-full min-h-[48px] transition-colors duration-150 active:scale-95 touch-manipulation ${
               currentPage === Page.Ranking
                 ? 'text-primary-container font-bold'
                 : 'text-on-surface-variant hover:text-navy-deep'
@@ -218,18 +246,19 @@ const Layout: React.FC<LayoutProps> = ({
               <motion.span
                 layoutId="oa-bottom-nav-indicator"
                 transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+                className="absolute top-0 w-9 h-[3px] rounded-b-full bg-primary-container"
               />
             )}
             <span className="material-symbols-outlined text-[22px]">leaderboard</span>
-            <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Ranking</span>
+            <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap leading-none">Ranking</span>
           </button>
 
           {/* Tab 5: Cofre / Finanças (Exclusivo Diretoria) */}
           {isAdmin && (
             <button
+              type="button"
               onClick={() => onPageChange(Page.Finance)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 h-full transition-colors duration-150 active:scale-95 touch-manipulation ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 h-full min-h-[48px] transition-colors duration-150 active:scale-95 touch-manipulation ${
                 currentPage === Page.Finance
                   ? 'text-primary-container font-bold'
                   : 'text-on-surface-variant hover:text-navy-deep'
@@ -239,11 +268,11 @@ const Layout: React.FC<LayoutProps> = ({
                 <motion.span
                   layoutId="oa-bottom-nav-indicator"
                   transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="absolute top-0 w-10 h-[3px] rounded-b-full bg-gradient-to-r from-primary-container via-primary-bright to-navy-deep"
+                  className="absolute top-0 w-9 h-[3px] rounded-b-full bg-primary-container"
                 />
               )}
               <span className="material-symbols-outlined text-[22px]">account_balance_wallet</span>
-              <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap">Cofre</span>
+              <span className="font-label-md text-[10px] sm:text-xs whitespace-nowrap leading-none">Cofre</span>
             </button>
           )}
         </div>

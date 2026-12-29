@@ -55,18 +55,18 @@ export function createSkyDomeMaterial(): THREE.ShaderMaterial {
         vec3 dir = normalize(vWorldDir);
         float h = clamp(dir.y, 0.0, 1.0);
 
-        // Céu crepuscular de estádio: horizonte âmbar/dourado -> azul-marinho no topo
-        vec3 horizonCol = vec3(0.95, 0.48, 0.25);
-        vec3 midCol = vec3(0.14, 0.28, 0.55);
-        vec3 zenithCol = vec3(0.03, 0.08, 0.22);
+        // Céu crepuscular de estádio: horizonte âmbar suave -> azul safira profundo no topo
+        vec3 horizonCol = vec3(0.88, 0.42, 0.2);
+        vec3 midCol = vec3(0.08, 0.2, 0.44);
+        vec3 zenithCol = vec3(0.02, 0.06, 0.16);
 
-        vec3 sky = mix(horizonCol, midCol, smoothstep(0.0, 0.28, h));
-        sky = mix(sky, zenithCol, smoothstep(0.22, 0.82, h));
+        vec3 sky = mix(horizonCol, midCol, smoothstep(0.0, 0.22, h));
+        sky = mix(sky, zenithCol, smoothstep(0.18, 0.72, h));
 
-        // Sol baixo HDR com halo quente
+        // Sol baixo HDR com halo quente discreto
         float sunDot = max(0.0, dot(dir, uSunDir));
-        sky += vec3(1.2, 0.72, 0.32) * pow(sunDot, 10.0) * 0.75;
-        sky += vec3(2.8, 2.1, 1.35) * pow(sunDot, 140.0);
+        sky += vec3(1.1, 0.62, 0.25) * pow(sunDot, 12.0) * 0.55;
+        sky += vec3(2.2, 1.65, 1.0) * pow(sunDot, 160.0);
 
         // Nuvens procedurais fBM deslizando suavemente
         if (dir.y > 0.02) {
@@ -138,14 +138,14 @@ export function createVolumetricBeamMaterial(color = 0xfff0c4, intensity = 0.22)
 
       void main() {
         // vUv.y = 1 no topo do refletor, 0 na base no gramado
-        float along = smoothstep(0.0, 0.92, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+        float along = smoothstep(0.18, 0.96, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
         float edge = abs(dot(normalize(vNormalView), normalize(vViewPos)));
-        float fresnel = pow(edge, 1.65);
+        float fresnel = pow(edge, 2.4);
 
-        // Poeira/névoa atmosférica deslizando dentro do feixe
-        float haze = 0.72 + 0.28 * noise(vec2(vUv.x * 6.0 + uTime * 0.12, vUv.y * 4.0 - uTime * 0.25));
+        // Poeira/névoa atmosférica sutil dentro do feixe
+        float haze = 0.76 + 0.24 * noise(vec2(vUv.x * 6.0 + uTime * 0.12, vUv.y * 4.0 - uTime * 0.22));
         float alpha = along * fresnel * haze * uIntensity;
-        gl_FragColor = vec4(uColor * (1.0 + alpha * 0.8), alpha);
+        gl_FragColor = vec4(uColor * 0.95, alpha);
       }
     `,
   });
@@ -183,36 +183,36 @@ export const ColorGradingMotionShader = {
     }
 
     void main() {
-      // Motion blur direcional (5 amostras leves em GPU) ativado nos chutes e gols
-      vec2 stepUv = normalize(uBlurDir + vec2(0.0001)) * uBlurStrength * 0.009;
-      vec3 col = texture2D(tDiffuse, vUv).rgb * 0.32;
-      col += texture2D(tDiffuse, vUv - stepUv * 2.0).rgb * 0.12;
-      col += texture2D(tDiffuse, vUv - stepUv).rgb * 0.22;
-      col += texture2D(tDiffuse, vUv + stepUv).rgb * 0.22;
-      col += texture2D(tDiffuse, vUv + stepUv * 2.0).rgb * 0.12;
+      // Motion blur direcional ultra-sutil (5 amostras leves) apenas em chutes fortes e gols
+      vec2 stepUv = normalize(uBlurDir + vec2(0.0001)) * uBlurStrength * 0.0042;
+      vec3 col = texture2D(tDiffuse, vUv).rgb * 0.44;
+      col += texture2D(tDiffuse, vUv - stepUv * 2.0).rgb * 0.08;
+      col += texture2D(tDiffuse, vUv - stepUv).rgb * 0.2;
+      col += texture2D(tDiffuse, vUv + stepUv).rgb * 0.2;
+      col += texture2D(tDiffuse, vUv + stepUv * 2.0).rgb * 0.08;
 
       // Color grading cinematográfico:
       // 1) Lift/Gamma/Gain (sombras levemente frias/azuladas, realces dourados)
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      vec3 shadowTint = vec3(0.95, 0.98, 1.06);
-      vec3 highlightTint = vec3(1.06, 1.01, 0.94);
-      col *= mix(shadowTint, highlightTint, smoothstep(0.18, 0.78, luma));
+      vec3 shadowTint = vec3(0.94, 0.98, 1.05);
+      vec3 highlightTint = vec3(1.05, 1.0, 0.93);
+      col *= mix(shadowTint, highlightTint, smoothstep(0.16, 0.76, luma));
 
-      // 2) Contraste suave + realce leve em gol
-      col = max(vec3(0.0), (col - 0.5) * (1.07 + uGoalBoost * 0.06) + 0.5);
+      // 2) Contraste limpo e firme + leve realce no gol
+      col = max(vec3(0.0), (col - 0.5) * (1.1 + uGoalBoost * 0.06) + 0.5);
 
-      // 3) Saturação viva (valoriza gramado esmeralda, vermelho Croácia e azul-marinho)
-      float sat = 1.16 + uGoalBoost * 0.12;
+      // 3) Saturação viva (gramado esmeralda profundo, vermelho Croácia e azul-marinho)
+      float sat = 1.24 + uGoalBoost * 0.1;
       float newLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(newLuma), col, sat);
 
       // 4) Vinheta sutil de câmera de transmissão
       vec2 centered = vUv - 0.5;
-      float vig = 1.0 - dot(centered, centered) * 0.52;
-      col *= clamp(vig, 0.62, 1.0);
+      float vig = 1.0 - dot(centered, centered) * 0.38;
+      col *= clamp(vig, 0.72, 1.0);
 
-      // 5) Micro-grão procedural de filme (anti-banding + acabamento de cinema)
-      col += filmGrain(vUv, uTime) * 0.016;
+      // 5) Micro-grão procedural de filme (anti-banding)
+      col += filmGrain(vUv, uTime) * 0.01;
 
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }
