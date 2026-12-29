@@ -21,6 +21,15 @@ import {
 import verifyReceiptHandler from '../api/verify-receipt.ts';
 import sendNotificationHandler from '../api/send-notification.ts';
 import { VAPID_PUBLIC_KEY, isValidVapidPublicKey } from '../constants/vapid.ts';
+import {
+  checkPaymentDeadline,
+  MATCH_DEADLINE_HOUR,
+  isAvulsoExemptOrPaid,
+  hasPendingReceiptReview,
+  isWithinPaymentEnforcementWindow,
+  getUnpaidOverduePlan,
+  RosterPlayerLike,
+} from '../utils/timeUtils.ts';
 
 function b64url(input: string | Buffer): string {
   return Buffer.from(input)
@@ -276,5 +285,102 @@ test('Season Archive & Rollover: RBAC rules, backup-before-delete order, and Das
   assert.match(dashboard, /fieldSlots:\s*30/);
   assert.match(dashboard, /gkSlots:\s*4/);
   assert.match(dashboard, /SeasonArchiveModal/);
+});
+
+test('Payment Deadline Rule (Season 2027): 18:00 day before match and UI consistency', () => {
+  assert.equal(MATCH_DEADLINE_HOUR, 18);
+
+  const futureCheck = checkPaymentDeadline({ date: '2099-01-10', time: '20:00' });
+  assert.equal(futureCheck.isPastDeadline, false);
+  assert.equal(futureCheck.deadlineDate.getFullYear(), 2099);
+  assert.equal(futureCheck.deadlineDate.getMonth(), 0);
+  assert.equal(futureCheck.deadlineDate.getDate(), 9);
+  assert.equal(futureCheck.deadlineDate.getHours(), 18);
+  assert.equal(futureCheck.deadlineDate.getMinutes(), 0);
+  assert.match(futureCheck.formattedDeadline, /às 18:00$/);
+
+  const pastCheck = checkPaymentDeadline({ date: '2020-01-10', time: '20:00' });
+  assert.equal(pastCheck.isPastDeadline, true);
+
+  const dashboard = fs.readFileSync(path.join(process.cwd(), 'pages', 'Dashboard.tsx'), 'utf8');
+  const pixModal = fs.readFileSync(path.join(process.cwd(), 'components', 'PixPaymentModal.tsx'), 'utf8');
+  const playerList = fs.readFileSync(path.join(process.cwd(), 'pages', 'PlayerList.tsx'), 'utf8');
+  const finance = fs.readFileSync(path.join(process.cwd(), 'pages', 'Finance.tsx'), 'utf8');
+
+  assert.match(dashboard, /checkPaymentDeadline/);
+  assert.match(dashboard, /removeUnpaidAndPromoteSuplentes/);
+  assert.match(dashboard, /18h do dia anterior/);
+  assert.match(pixModal, /checkPaymentDeadline/);
+  assert.match(playerList, /checkPaymentDeadline/);
+  assert.match(playerList, /removeUnpaidAndPromoteSuplentes/);
+  assert.match(finance, /checkPaymentDeadline/);
+
+  // Enforcement window checks: match on 2027-01-10 -> eve deadline 2027-01-09 18:00
+  const match = { id: 'm1', date: '2027-01-10', time: '20:00', fieldSlots: 30, gkSlots: 4 };
+  const beforeDeadline = new Date(2027, 0, 9, 17, 59, 0);
+  const afterDeadline = new Date(2027, 0, 9, 18, 5, 0);
+  const afterMatchDay = new Date(2027, 0, 11, 0, 5, 0);
+
+  assert.equal(isWithinPaymentEnforcementWindow(match, beforeDeadline), false);
+  assert.equal(isWithinPaymentEnforcementWindow(match, afterDeadline), true);
+  assert.equal(isWithinPaymentEnforcementWindow(match, afterMatchDay), false);
+
+  // Build 30 field players + 1 GK + 2 suplentes (1 penalized, 1 eligible)
+  const roster: RosterPlayerLike[] = [
+    {
+      id: 'gk1', name: 'GK Unpaid', position: 'Goleiro', playerType: 'avulso',
+      status: 'presente', paymentStatus: 'pendente', confirmedAt: '2027-01-05T10:00:00Z',
+    },
+    {
+      id: 'mens1', name: 'Mensalista Unpaid', position: 'Meia', playerType: 'mensalista',
+      status: 'presente', paymentStatus: 'pendente', confirmedAt: '2027-01-05T10:01:00Z',
+    },
+    {
+      id: 'avulso-paid', name: 'Avulso Paid', position: 'Atacante', playerType: 'avulso',
+      status: 'presente', paymentStatus: 'pago', confirmedAt: '2027-01-05T10:02:00Z',
+    },
+    {
+      id: 'avulso-review', name: 'Avulso In Review', position: 'Zagueiro', playerType: 'avulso',
+      status: 'presente', paymentStatus: 'pendente',
+      lastReceiptSummary: 'Comprovante enviado • Em conferência pela Diretoria',
+      confirmedAt: '2027-01-05T10:03:00Z',
+    },
+    {
+      id: 'avulso-unpaid-1', name: 'Avulso Unpaid 1', position: 'Volante', playerType: 'avulso',
+      status: 'presente', paymentStatus: 'pendente', confirmedAt: '2027-01-05T10:04:00Z',
+    },
+  ];
+  // Fill remaining 26 titular field slots as paid mensalistas so slot #31+ become suplentes
+  for (let i = 0; i < 26; i++) {
+    roster.push({
+      id: `fill-${i}`, name: `Fill ${i}`, position: 'Zagueiro', playerType: 'mensalista',
+      status: 'presente', paymentStatus: 'pago',
+      confirmedAt: `2027-01-05T11:${String(i).padStart(2, '0')}:00Z`,
+    });
+  }
+  roster.push(
+    {
+      id: 'sup-penalized', name: 'Penalized Suplente', position: 'Atacante', playerType: 'avulso',
+      status: 'presente', suplenteNextMatch: true, confirmedAt: '2027-01-05T09:00:00Z',
+    },
+    {
+      id: 'sup-eligible-1', name: 'Eligible Suplente 1', position: 'Atacante', playerType: 'avulso',
+      status: 'presente', paymentStatus: 'pago', confirmedAt: '2027-01-06T12:00:00Z',
+    }
+  );
+
+  assert.equal(isAvulsoExemptOrPaid(roster[0], match), true);
+  assert.equal(isAvulsoExemptOrPaid(roster[1], match), true);
+  assert.equal(isAvulsoExemptOrPaid(roster[2], match), true);
+  assert.equal(hasPendingReceiptReview(roster[3]), true);
+  assert.equal(isAvulsoExemptOrPaid(roster[4], match), false);
+
+  const planBefore = getUnpaidOverduePlan(roster, match, beforeDeadline);
+  assert.equal(planBefore.overdueToRemove.length, 0);
+
+  const planAfter = getUnpaidOverduePlan(roster, match, afterDeadline);
+  assert.deepEqual(planAfter.overdueToRemove.map(p => p.id), ['avulso-unpaid-1']);
+  assert.deepEqual(planAfter.inReviewProtected.map(p => p.id), ['avulso-review']);
+  assert.deepEqual(planAfter.promotedPreview.map(p => p.id), ['sup-eligible-1']);
 });
 

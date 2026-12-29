@@ -735,8 +735,8 @@ export const sendPendingAthletesReminder = async (
     ? '⏰ VÉSPERA DA PELADA • CONFIRME SUA PRESENÇA!'
     : '⚽ VOCÊ AINDA NÃO COLOCOU O NOME NA LISTA!';
   const body = isAutomaticEve
-    ? `Amanhã tem pelada às ${matchTime} (${location}) e seu nome ainda não foi confirmado! Toque para colocar seu nome antes das 18h.`
-    : `Seu status ainda consta como PENDENTE na pelada (${location} às ${matchTime}). Acesse o App agora e confirme sua vaga na lista!`;
+    ? `Amanhã tem pelada às ${matchTime} (${location})! Confirme e pague (avulso) até às 18h — sem pagamento, a vaga vai ao suplente.`
+    : `Seu status ainda consta como PENDENTE na pelada (${location} às ${matchTime}). Confirme e pague (avulso) até às 18h da véspera ou a vaga vai ao suplente!`;
 
   await broadcastNotification(title, body, senderId, 'pendente', 'single');
 };

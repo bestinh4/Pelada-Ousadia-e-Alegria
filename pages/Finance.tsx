@@ -6,6 +6,7 @@ import { db, doc, updateDoc, setDoc, onSnapshot, collection, addDoc, deleteDoc, 
 import { DEFAULT_PIX_CONFIG } from '../utils/pixUtils.ts';
 import { PixPaymentModal, PixIcon } from '../components/PixPaymentModal.tsx';
 import { getCurrentMonthKey, getMonthName, getMensalistaPaymentInfo, MENSALISTA_DUE_DAY } from '../utils/mensalistaUtils.ts';
+import { checkPaymentDeadline } from '../utils/timeUtils.ts';
 
 const Finance: React.FC<{ players: Player[], currentUser: any, match: Match | null, onPageChange: (page: Page) => void }> = ({ players, currentUser, match, onPageChange }) => {
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -481,7 +482,19 @@ const Finance: React.FC<{ players: Player[], currentUser: any, match: Match | nu
                               Mensalista • Aberto (Vencimento até 10/10)
                             </span>
                           )
-                        ) : 'Avulso'}
+                        ) : isExempt ? (
+                          'Avulso (Isento)'
+                        ) : isPaid ? (
+                          'Avulso'
+                        ) : checkPaymentDeadline(match).isPastDeadline ? (
+                          <span className="font-semibold text-red-700">
+                            Avulso • Prazo encerrado (18h da véspera)
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-amber-800">
+                            Avulso • Pagamento até 18h da véspera
+                          </span>
+                        )}
                       </p>
                       {player.lastReceiptSummary && isPaid && (
                         <p className="text-[11px] text-emerald-700 font-semibold mt-0.5 truncate">

@@ -5,6 +5,7 @@ import { generatePixPayload } from '../utils/pixUtils.ts';
 import { auth, db, doc, updateDoc, setDoc, collection, addDoc, getDocs, query, where } from '../services/firebase.ts';
 import { playSound } from '../utils/sound.ts';
 import { getCurrentMonthKey, getMensalistaPaymentInfo, getMonthName } from '../utils/mensalistaUtils.ts';
+import { checkPaymentDeadline } from '../utils/timeUtils.ts';
 
 interface PixPaymentModalProps {
   isOpen: boolean;
@@ -135,6 +136,7 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
   const isBasePaid = isMensalista ? isMensalPaidMonth : player.paymentStatus === 'pago';
   const hasFine = Boolean(player.hasNoShowFine || player.hasLateRemovalFine);
   const fineValue = hasFine ? (player.fineAmount || prices.multa || 20) : 0;
+  const paymentDeadline = !isMensalista ? checkPaymentDeadline(match) : null;
 
   // Modo de pagamento selecionado:
   // 'multa_only' -> Paga exclusivamente a multa (não altera presença ou pagamento da pelada)
@@ -633,6 +635,23 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
                 Recebedor: {pixConfig.receiverName}
               </span>
             </div>
+
+            {!isMensalista && !isPayingMultaOnly && paymentDeadline && (
+              <div className={`mt-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 border ${
+                paymentDeadline.isPastDeadline
+                  ? 'bg-red-500/25 border-red-300/50 text-red-100'
+                  : 'bg-white/10 border-white/20 text-amber-100'
+              }`}>
+                <span className="material-symbols-outlined text-[15px] shrink-0">
+                  {paymentDeadline.isPastDeadline ? 'warning' : 'schedule'}
+                </span>
+                <span>
+                  {paymentDeadline.isPastDeadline
+                    ? `Prazo encerrado (${paymentDeadline.formattedDeadline}) — sujeito à retirada e vaga ao suplente. Regularize via Pix.`
+                    : `Prazo: até ${paymentDeadline.formattedDeadline}. Sem pagamento, a vaga é passada ao suplente.`}
+                </span>
+              </div>
+            )}
 
             {/* Opção de alternar entre pagar Apenas Multa, Tudo Junto ou Apenas Pelada */}
             {hasFine && !isBasePaid ? (

@@ -4,7 +4,8 @@ import { Match, Player, Page, PixConfig } from '../types.ts';
 import { db, doc, getDoc, updateDoc, setDoc, collection, onSnapshot, addDoc, deleteDoc, query, where, orderBy, limit } from '../services/firebase.ts';
 import { MASTER_ADMIN_EMAIL, MAIN_LOGO_URL } from '../constants.tsx';
 import { getNotificationStatus, requestNotificationPermission, broadcastNotification, sendPendingAthletesReminder, sendBackgroundPushOnly, testBackgroundPush } from '../services/notificationService.ts';
-import { isLateRemovalTime, checkLateRemovalDeadline, checkMatchEveInfo } from '../utils/timeUtils.ts';
+import { isLateRemovalTime, checkLateRemovalDeadline, checkPaymentDeadline, checkMatchEveInfo, getUnpaidOverduePlan } from '../utils/timeUtils.ts';
+import { removeUnpaidAndPromoteSuplentes } from '../services/rosterService.ts';
 import { DEFAULT_PIX_CONFIG } from '../utils/pixUtils.ts';
 import { PixPaymentModal, PixIcon } from '../components/PixPaymentModal.tsx';
 import { getCurrentMonthKey, getMonthName, getMensalistaPaymentInfo, MENSALISTA_DUE_DAY } from '../utils/mensalistaUtils.ts';
@@ -70,6 +71,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     targetYear: number;
   } | null>(null);
   const [isSendingPendingPush, setIsSendingPendingPush] = useState(false);
+  const [isRemovingUnpaid, setIsRemovingUnpaid] = useState(false);
   const [lastAutoEveSentAt, setLastAutoEveSentAt] = useState<string | null>(null);
   const [isAddingManual, setIsAddingManual] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -279,6 +281,9 @@ const Dashboard: React.FC<DashboardProps> = ({
       const updates: any = { status: newStatus };
       if (newStatus === 'presente') {
         updates.confirmedAt = new Date().toISOString();
+        updates.removedForUnpaidAt = null;
+        updates.removedForUnpaidMatchDate = null;
+        updates.removedForUnpaidReason = null;
       } else {
         updates.confirmedAt = null;
         const deadlineInfo = checkLateRemovalDeadline(match);
@@ -498,6 +503,9 @@ const Dashboard: React.FC<DashboardProps> = ({
           status: isMensal ? 'presente' : 'pendente',
           confirmedAt: isMensal ? now : null,
           courtCheckIn: false,
+          removedForUnpaidAt: null,
+          removedForUnpaidMatchDate: null,
+          removedForUnpaidReason: null,
           paymentStatus: isMensal
             ? (isSeasonRollover ? 'pendente' : (p.paymentStatus || 'pendente'))
             : isAlreadyPaidForNewPelada
@@ -518,8 +526,8 @@ const Dashboard: React.FC<DashboardProps> = ({
         await broadcastNotification(
           isSeasonRollover ? `🏆 TEMPORADA ${cleanDate.slice(0, 4)} ABERTA!` : "⚽ NOVA PELADA ABERTA!",
           isSeasonRollover
-            ? `A Temporada ${activeSeason} foi arquivada e a nova lista de ${formattedDateBr} às ${cleanTime} (${cleanLocation}) está aberta! Mensalistas confirmados automaticamente.`
-            : `Lista liberada para ${formattedDateBr} às ${cleanTime} (${cleanLocation})! Mensalistas já estão confirmados automaticamente. Avulsos, confirmem suas vagas no App!`,
+            ? `A Temporada ${activeSeason} foi arquivada e a nova lista de ${formattedDateBr} às ${cleanTime} (${cleanLocation}) está aberta! Mensalistas confirmados automaticamente. Pagamento (avulso) até às 18h da véspera — sem pagamento, a vaga vai ao suplente.`
+            : `Lista liberada para ${formattedDateBr} às ${cleanTime} (${cleanLocation})! Mensalistas já estão confirmados automaticamente. Avulsos, confirmem e paguem até às 18h da véspera (sem pagamento, a vaga vai ao suplente)!`,
           user?.uid,
           'all',
           'start'
@@ -530,8 +538,8 @@ const Dashboard: React.FC<DashboardProps> = ({
       const totalMensalistas = players.filter(p => p.playerType === 'mensalista').length;
       alert(
         isSeasonRollover
-          ? `🏆 Temporada ${activeSeason} arquivada com sucesso e Temporada ${cleanDate.slice(0, 4)} iniciada!\n\n✅ Lista aberta para ${formattedDateBr} às ${cleanTime}!\n⭐ Todos os ${totalMensalistas} mensalistas confirmados automaticamente!\n⚽ Avulsos aguardando confirmação na lista.`
-          : `✅ Nova pelada aberta para ${formattedDateBr} às ${cleanTime}!\n\nRegra oficial da pelada aplicada:\n⭐ Todos os ${totalMensalistas} mensalistas foram confirmados automaticamente na lista com presença garantida!\n⚽ Os atletas avulsos estão com status "Pendente" para confirmar vaga.`
+          ? `🏆 Temporada ${activeSeason} arquivada com sucesso e Temporada ${cleanDate.slice(0, 4)} iniciada!\n\n✅ Lista aberta para ${formattedDateBr} às ${cleanTime}!\n⭐ Todos os ${totalMensalistas} mensalistas confirmados automaticamente!\n⚽ Avulsos aguardando confirmação na lista.\n⏰ Pagamento (avulso) até às 18h do dia anterior (quem não pagar é retirado e dá vaga ao suplente).`
+          : `✅ Nova pelada aberta para ${formattedDateBr} às ${cleanTime}!\n\nRegra oficial da pelada aplicada:\n⭐ Todos os ${totalMensalistas} mensalistas foram confirmados automaticamente na lista com presença garantida!\n⚽ Os atletas avulsos estão com status "Pendente" para confirmar vaga.\n⏰ Pagamento (avulso) até às 18h do dia anterior (quem não pagar é retirado e dá vaga ao suplente).`
       );
     } else {
       setIsOpenPeladaModal(false);
@@ -866,6 +874,90 @@ const Dashboard: React.FC<DashboardProps> = ({
               </span>
             </button>
           </div>
+
+          {/* BARRA DE REGRA DE PAGAMENTO 18H (RETIRADA E VAGA AO SUPLENTE) */}
+          {(() => {
+            const unpaidPlan = getUnpaidOverduePlan(players, match);
+            if (unpaidPlan.unpaidConfirmedAll.length === 0) return null;
+            const showAction = unpaidPlan.isPastDeadline && unpaidPlan.isInEnforcementWindow && unpaidPlan.overdueToRemove.length > 0;
+            const handleEnforceUnpaid = async () => {
+              if (isRemovingUnpaid) return;
+              const removedList = unpaidPlan.overdueToRemove.map(p => `• ${p.name}`).join('\n');
+              const promotedList = unpaidPlan.promotedPreview.length > 0
+                ? `\n\nSuplente(s) que assumirão a vaga:\n${unpaidPlan.promotedPreview.map(p => `• ${p.name}`).join('\n')}`
+                : '\n\nNão há suplentes elegíveis na fila no momento; as vagas ficarão abertas.';
+              const protectedNote = unpaidPlan.inReviewProtected.length > 0
+                ? `\n\n(${unpaidPlan.inReviewProtected.length} atleta(s) com comprovante em conferência serão mantidos.)`
+                : '';
+
+              if (!confirm(
+                `Retirar ${unpaidPlan.overdueToRemove.length} atleta(s) avulso(s) sem pagamento até às 18h da véspera?\n\n${removedList}${promotedList}${protectedNote}`
+              )) return;
+
+              setIsRemovingUnpaid(true);
+              try {
+                const res = await removeUnpaidAndPromoteSuplentes(players, match, user?.uid);
+                alert(
+                  `✅ ${res.removedNames.length} atleta(s) retirado(s) da lista!` +
+                  (res.promotedNames.length > 0 ? `\n\n⬆️ Suplente(s) promovido(s): ${res.promotedNames.join(', ')}` : '') +
+                  (res.protectedCount > 0 ? `\n\n🛡️ ${res.protectedCount} com comprovante em conferência mantido(s).` : '')
+                );
+              } catch {
+                alert('Erro ao retirar atletas não pagos. Tente novamente.');
+              } finally {
+                setIsRemovingUnpaid(false);
+              }
+            };
+
+            return (
+              <div className={`p-2.5 sm:p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                showAction
+                  ? 'bg-red-50/90 border-red-300/80'
+                  : 'bg-surface-container-low border-surface-container-high/50'
+              }`}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    showAction ? 'bg-red-600 text-white' : 'bg-blue-500/15 text-blue-700'
+                  }`}>
+                    <span className="material-symbols-outlined text-[18px]">
+                      {showAction ? 'person_remove' : 'payments'}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-bold text-navy-deep">
+                        {showAction ? 'Prazo 18h Vencido • Avulsos Sem Pagamento' : 'Controle de Pagamento (Prazo 18h)'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-outline">
+                      {showAction
+                        ? `${unpaidPlan.overdueToRemove.length} atleta(s) pronto(s) para retirada` +
+                          (unpaidPlan.promotedPreview.length > 0 ? ` · ${unpaidPlan.promotedPreview.length} suplente(s) assumirão a vaga` : ' · vagas ficarão abertas') +
+                          (unpaidPlan.inReviewProtected.length > 0 ? ` · ${unpaidPlan.inReviewProtected.length} em conferência protegido(s)` : '')
+                        : `${unpaidPlan.unpaidConfirmedAll.length} avulso(s) confirmado(s) aguardando pagamento até ${unpaidPlan.deadlineInfo.formattedDeadline}` +
+                          (unpaidPlan.inReviewProtected.length > 0 ? ` (${unpaidPlan.inReviewProtected.length} em conferência)` : '')}
+                    </p>
+                  </div>
+                </div>
+
+                {showAction && (
+                  <button
+                    type="button"
+                    onClick={handleEnforceUnpaid}
+                    disabled={isRemovingUnpaid}
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-headline-sm text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0 disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+                    <span>
+                      {isRemovingUnpaid
+                        ? 'Atualizando...'
+                        : `Retirar e Dar Vaga (${unpaidPlan.overdueToRemove.length})`}
+                    </span>
+                  </button>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1025,7 +1117,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                         Presença Confirmada
                       </h3>
                       <p className="font-body-sm text-xs text-outline leading-tight mt-0.5">
-                        Prazo limite para retirada: até 18h da véspera ({checkLateRemovalDeadline(match).formattedDeadline})
+                        Prazo limite para retirada e pagamento (avulso): até 18h da véspera ({checkLateRemovalDeadline(match).formattedDeadline})
                       </p>
                     </div>
                   </div>
@@ -1048,10 +1140,14 @@ const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                   <div>
                     <h3 className="font-headline-sm text-sm font-bold text-navy-deep leading-tight">
-                      Você marcou ausência
+                      {currentPlayer?.removedForUnpaidMatchDate && currentPlayer.removedForUnpaidMatchDate === match?.date
+                        ? 'Retirado por falta de pagamento (18h)'
+                        : 'Você marcou ausência'}
                     </h3>
                     <p className="font-body-sm text-xs text-outline mt-0.5">
-                      Mudou de ideia? Confirme para entrar na lista.
+                      {currentPlayer?.removedForUnpaidMatchDate && currentPlayer.removedForUnpaidMatchDate === match?.date
+                        ? 'O pagamento não foi identificado até às 18h da véspera e sua vaga foi liberada ao suplente. Se houver vaga aberta, você pode confirmar e pagar via Pix.'
+                        : 'Mudou de ideia? Confirme para entrar na lista.'}
                     </p>
                   </div>
                 </div>
@@ -1094,6 +1190,7 @@ const Dashboard: React.FC<DashboardProps> = ({
               const isGoleiroExempt = currentPlayer.position === 'Goleiro';
               const isMensal = currentPlayer.playerType === 'mensalista';
               const mensalistaInfo = isMensal ? getMensalistaPaymentInfo(currentPlayer) : null;
+              const paymentDeadline = !isMensal ? checkPaymentDeadline(match) : null;
               
               // Reconhecimento de comprovante recente aprovado para a pelada atual
               const hasValidRecentReceipt = Boolean(
@@ -1108,6 +1205,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                   ? Boolean(mensalistaInfo?.isPaid || currentPlayer.monthlyPaid || currentPlayer.paymentStatus === 'pago' || hasValidRecentReceipt)
                   : Boolean(currentPlayer.paymentStatus === 'pago' || hasValidRecentReceipt || (match?.date && currentPlayer.paidMatchDate === match.date) || (match?.id && currentPlayer.paidMatchId === match.id))
               );
+              const isAvulsoOverdue = Boolean(!isMensal && !isGoleiroExempt && !isPaidNow && paymentDeadline?.isPastDeadline);
               const hasFineNow = Boolean(currentPlayer.hasNoShowFine || currentPlayer.hasLateRemovalFine);
               const fineValNow = hasFineNow ? (currentPlayer.fineAmount || prices.multa || 20) : 0;
               const baseValNow = isGoleiroExempt ? 0 : (isMensal ? prices.mensalista : prices.avulso);
@@ -1121,7 +1219,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                       ? 'bg-emerald-50/70 border-emerald-300/70'
                       : hasFineNow
                         ? 'bg-red-50/70 border-red-300/80'
-                        : isMensal && mensalistaInfo?.isOverdue
+                        : (isMensal && mensalistaInfo?.isOverdue) || isAvulsoOverdue
                           ? 'bg-red-50/70 border-red-300/80'
                           : 'bg-surface-container-low border-surface-container-high/70'
                   }`}
@@ -1131,7 +1229,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
                         isPaidNow && !hasFineNow
                           ? 'bg-emerald-600 text-white'
-                          : hasFineNow || (isMensal && mensalistaInfo?.isOverdue)
+                          : hasFineNow || (isMensal && mensalistaInfo?.isOverdue) || isAvulsoOverdue
                             ? 'bg-red-600 text-white'
                             : 'bg-[#32BCAD]/15 text-[#32BCAD] border border-[#32BCAD]/30'
                       }`}
@@ -1141,7 +1239,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                       ) : hasFineNow ? (
                         <span className="material-symbols-outlined text-[22px] text-white">gavel</span>
                       ) : (
-                        <PixIcon className="w-5 h-5" color={isMensal && mensalistaInfo?.isOverdue ? '#ffffff' : '#32BCAD'} />
+                        <PixIcon className="w-5 h-5" color={(isMensal && mensalistaInfo?.isOverdue) || isAvulsoOverdue ? '#ffffff' : '#32BCAD'} />
                       )}
                     </div>
 
@@ -1152,7 +1250,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                             ? 'Pendência de Multa (Atleta Não Confirmado no Jogo)'
                             : isMensal
                               ? 'Mensalidade Oficial (Vencimento Dia 10)'
-                              : 'Taxa da Pelada (Avulso)'}
+                              : 'Taxa da Pelada (Prazo até 18h da Véspera)'}
                         </span>
                         <span className="text-outline">·</span>
                         {hasFineNow ? (
@@ -1171,9 +1269,13 @@ const Dashboard: React.FC<DashboardProps> = ({
                           <span className="text-[11px] font-bold text-red-800 uppercase">
                             Mensalidade Vencida ⚠️
                           </span>
+                        ) : isAvulsoOverdue ? (
+                          <span className="text-[11px] font-bold text-red-800 uppercase">
+                            Prazo Encerrado (18h da véspera) ⚠️
+                          </span>
                         ) : (
                           <span className="text-[11px] font-bold text-amber-800 uppercase">
-                            {isMensal ? 'Aguardando Pagamento (Até dia 10) ⏳' : 'Aguardando Pagamento ⏳'}
+                            {isMensal ? 'Aguardando Pagamento (Até dia 10) ⏳' : 'Aguardando Pagamento (Até 18h da véspera) ⏳'}
                           </span>
                         )}
                       </div>
@@ -1197,8 +1299,10 @@ const Dashboard: React.FC<DashboardProps> = ({
                           mensalistaInfo?.isOverdue
                             ? `Mensalidade vencida em ${mensalistaInfo.deadlineDateFormatted}. Pague R$ ${baseValNow},00 no Pix para regularizar sua vaga.`
                             : `Valor: R$ ${baseValNow},00 • Prazo para pagamento até ${mensalistaInfo?.deadlineDateFormatted} (${mensalistaInfo?.daysRemaining} dias restantes)`
+                        ) : isAvulsoOverdue ? (
+                          `O prazo de pagamento encerrou em ${paymentDeadline?.formattedDeadline} (sujeito à retirada da lista e cessão da vaga ao suplente). Regularize R$ ${baseValNow},00 no Pix imediatamente.`
                         ) : (
-                          `Valor: R$ ${baseValNow},00 • Pague no Pix e envie o comprovante para baixa automática`
+                          `Valor: R$ ${baseValNow},00 • Prazo até ${paymentDeadline?.formattedDeadline}. Sem pagamento, a vaga é passada ao suplente.`
                         )}
                       </h4>
 
@@ -1544,6 +1648,9 @@ const Dashboard: React.FC<DashboardProps> = ({
                     </li>
                     <li>
                       ⚽ <strong>Avulsos:</strong> Ficam com status <strong>&quot;Pendente&quot;</strong> para confirmar presença e disputar as vagas restantes na lista.
+                    </li>
+                    <li className="font-semibold text-emerald-950">
+                      ⏰ <strong>Prazo de pagamento (avulso):</strong> até às <strong>18h do dia anterior</strong> à pelada. Quem não pagar até esse horário será <strong>retirado da lista</strong> e dará a vaga ao próximo suplente.
                     </li>
                     <li className="font-semibold text-emerald-950">
                       ⚖️ Regra oficial de multas: apenas o atleta que confirma o nome na lista e não comparece (sem retirar antes das 18h da véspera) será multado. Quem não colocou o nome ou retirou antes das 18h não será multado.

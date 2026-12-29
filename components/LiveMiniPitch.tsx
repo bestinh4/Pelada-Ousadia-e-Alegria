@@ -1,4 +1,42 @@
-import React, { useEffect, useRef } from 'react';
+import React, { Component, Suspense, useEffect, useRef, useState } from 'react';
+
+const LiveMiniPitch3D = React.lazy(() => import('./pitch3d/LiveMiniPitch3D'));
+
+function canUseWebGL3D(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  try {
+    const canvas = document.createElement('canvas');
+    const gl =
+      canvas.getContext('webgl2', { powerPreference: 'default' }) ||
+      canvas.getContext('webgl', { powerPreference: 'default' });
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
+}
+
+interface PitchErrorBoundaryProps {
+  fallback: React.ReactNode;
+  children: React.ReactNode;
+}
+
+interface PitchErrorBoundaryState {
+  hasError: boolean;
+}
+
+class PitchErrorBoundary extends Component<PitchErrorBoundaryProps, PitchErrorBoundaryState> {
+  state: PitchErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): PitchErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 interface Vec2 {
   x: number;
@@ -333,7 +371,7 @@ function sampleBall(progress: number): { x: number; y: number; lift: number } {
   return { x: 320, y: 188, lift: 0 };
 }
 
-export const LiveMiniPitch: React.FC = () => {
+const SvgPitchFallback: React.FC = () => {
   const playerRefs = useRef<Record<string, SVGGElement | null>>({});
   const leftLegRefs = useRef<Record<string, SVGLineElement | null>>({});
   const rightLegRefs = useRef<Record<string, SVGLineElement | null>>({});
@@ -790,6 +828,26 @@ export const LiveMiniPitch: React.FC = () => {
         </text>
       </g>
     </svg>
+  );
+};
+
+export const LiveMiniPitch: React.FC = () => {
+  const [use3D, setUse3D] = useState(false);
+
+  useEffect(() => {
+    setUse3D(canUseWebGL3D());
+  }, []);
+
+  if (!use3D) {
+    return <SvgPitchFallback />;
+  }
+
+  return (
+    <PitchErrorBoundary fallback={<SvgPitchFallback />}>
+      <Suspense fallback={<SvgPitchFallback />}>
+        <LiveMiniPitch3D />
+      </Suspense>
+    </PitchErrorBoundary>
   );
 };
 

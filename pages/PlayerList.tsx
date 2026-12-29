@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { Player, Page, Match } from '../types.ts';
 import { MASTER_ADMIN_EMAIL, MAIN_LOGO_URL } from '../constants.tsx';
 import { db, doc, updateDoc, deleteDoc, collection, addDoc, getDoc } from '../services/firebase.ts';
+import { checkPaymentDeadline, partitionRoster, getUnpaidOverduePlan, hasPendingReceiptReview, isAvulsoExemptOrPaid } from '../utils/timeUtils.ts';
+import { removeUnpaidAndPromoteSuplentes } from '../services/rosterService.ts';
 
 interface PlayerListProps {
   players: Player[];
@@ -14,6 +16,7 @@ interface PlayerListProps {
 const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, onPageChange }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'confirmed' | 'waiting' | 'goalkeeper' | 'monthly' | 'guest'>('all');
+  const [isRemovingUnpaid, setIsRemovingUnpaid] = useState(false);
   const [selectedPlayerForStats, setSelectedPlayerForStats] = useState<Player | null>(null);
   const [statsData, setStatsData] = useState({ 
     name: '',
@@ -130,49 +133,15 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
     };
   }, [selectedPlayerForStats]);
 
-  // Ordenar jogadores confirmados por tempo de confirmação
-  const sortedPresent = [...players]
-    .filter(p => p.status === 'presente')
-    .sort((a, b) => {
-      const timeA = a.confirmedAt ? new Date(a.confirmedAt).getTime() : new Date(a.createdAt || 0).getTime();
-      const timeB = b.confirmedAt ? new Date(b.confirmedAt).getTime() : new Date(b.createdAt || 0).getTime();
-      return timeA - timeB;
-    });
-
-  const confirmedGKs: Player[] = [];
-  const waitingGKs: Player[] = [];
-  const confirmedField: Player[] = [];
-  const waitingField: Player[] = [];
-
-  sortedPresent.forEach(p => {
-    // Atletas que colocaram o nome e não compareceram na pelada anterior ficam como suplentes automaticamente
-    if (p.suplenteNextMatch) {
-      if (p.position === 'Goleiro') {
-        waitingGKs.push(p);
-      } else {
-        waitingField.push(p);
-      }
-      return;
-    }
-
-    if (p.position === 'Goleiro') {
-      if (confirmedGKs.length < gkSlots) {
-        confirmedGKs.push(p);
-      } else {
-        waitingGKs.push(p);
-      }
-    } else {
-      if (confirmedField.length < fieldSlots) {
-        confirmedField.push(p);
-      } else {
-        waitingField.push(p);
-      }
-    }
-  });
-
-  const confirmed = [...confirmedGKs, ...confirmedField];
-  const waitingList = [...waitingGKs, ...waitingField];
-  const remainingSlots = Math.max(0, totalSlots - confirmed.length);
+  const {
+    sortedPresent,
+    confirmedGKs,
+    confirmedField,
+    confirmed,
+    waitingList,
+    remainingSlots,
+  } = partitionRoster(players, match);
+  const unpaidPlan = getUnpaidOverduePlan(players, match);
 
   // Para atletas comuns, exibir apenas os atletas confirmados (Titulares + Suplentes), ocultando quem está pendente ou ausente
   const visibleBasePlayers = isCurrentUserAdmin ? players : sortedPresent;
@@ -217,7 +186,9 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
       });
     }
 
-    text += `\n🔗 Confirme sua presença no app: https://pelada-app.vercel.app/`;
+    const paymentDeadline = checkPaymentDeadline(match);
+    text += `\n⏰ *Pagamento (avulso) e retirada de nome:* até às 18h do dia anterior (${paymentDeadline.formattedDeadline}). Sem pagamento no prazo, o atleta é retirado da lista e a vaga vai ao suplente.\n`;
+    text += `🔗 Confirme sua presença no app: https://pelada-app.vercel.app/`;
 
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {
@@ -527,6 +498,52 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
         </div>
       </div>
 
+      {isCurrentUserAdmin && unpaidPlan.isPastDeadline && unpaidPlan.isInEnforcementWindow && unpaidPlan.overdueToRemove.length > 0 && (
+        <div className="w-full rounded-2xl p-3.5 bg-red-50 border border-red-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span className="material-symbols-outlined text-red-600 text-[22px] shrink-0">person_remove</span>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-red-900">
+                {unpaidPlan.overdueToRemove.length} avulso(s) sem pagamento após às 18h da véspera
+              </p>
+              <p className="text-[11px] text-red-800/90">
+                {unpaidPlan.promotedPreview.length > 0
+                  ? `Ao retirar, ${unpaidPlan.promotedPreview.length} suplente(s) (${unpaidPlan.promotedPreview.map(p => p.name).join(', ')}) assumem a(s) vaga(s).`
+                  : 'Não há suplentes elegíveis na fila; as vagas ficarão abertas.'}
+                {unpaidPlan.inReviewProtected.length > 0 ? ` (${unpaidPlan.inReviewProtected.length} com comprovante em análise protegido(s).)` : ''}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={isRemovingUnpaid}
+            onClick={async () => {
+              const removedList = unpaidPlan.overdueToRemove.map(p => `• ${p.name}`).join('\n');
+              const promotedList = unpaidPlan.promotedPreview.length > 0
+                ? `\n\nSuplente(s) que assumirão a vaga:\n${unpaidPlan.promotedPreview.map(p => `• ${p.name}`).join('\n')}`
+                : '\n\nAs vagas ficarão abertas na lista.';
+              if (!confirm(`Retirar ${unpaidPlan.overdueToRemove.length} atleta(s) sem pagamento até às 18h?\n\n${removedList}${promotedList}`)) return;
+              setIsRemovingUnpaid(true);
+              try {
+                const res = await removeUnpaidAndPromoteSuplentes(players, match, currentUser?.uid);
+                alert(
+                  `✅ ${res.removedNames.length} atleta(s) retirado(s) da lista!` +
+                  (res.promotedNames.length > 0 ? `\n\n⬆️ Suplente(s) promovido(s): ${res.promotedNames.join(', ')}` : '')
+                );
+              } catch {
+                alert('Erro ao retirar atletas não pagos.');
+              } finally {
+                setIsRemovingUnpaid(false);
+              }
+            }}
+            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all shrink-0 disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+            <span>{isRemovingUnpaid ? 'Atualizando...' : 'Retirar e Dar Vaga'}</span>
+          </button>
+        </div>
+      )}
+
       {/* LISTA DE ATLETAS (SEM DUPLICIDADE DE TAGS OU DE FILA) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5" id="player-roster-list">
         {filteredPlayers.length > 0 ? (
@@ -643,6 +660,24 @@ const PlayerList: React.FC<PlayerListProps> = ({ players, currentUser, match, on
                     {(player.hasNoShowFine || player.hasLateRemovalFine) && (
                       <span className="text-[10px] font-bold text-red-800 bg-red-100 px-2 py-0.5 rounded">
                         🚨 Multado {player.fineAmount ? `(R$ ${player.fineAmount})` : ''}
+                      </span>
+                    )}
+
+                    {isCurrentUserAdmin && isPresent && waitingIdx < 0 && !isAvulsoExemptOrPaid(player, match) && hasPendingReceiptReview(player) && (
+                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
+                        📋 Comprovante em análise
+                      </span>
+                    )}
+
+                    {isCurrentUserAdmin && isPresent && waitingIdx < 0 && unpaidPlan.isPastDeadline && !isAvulsoExemptOrPaid(player, match) && !hasPendingReceiptReview(player) && (
+                      <span className="text-[10px] font-bold text-red-800 bg-red-100 px-2 py-0.5 rounded">
+                        ⏰ Sem pagamento (18h)
+                      </span>
+                    )}
+
+                    {isCurrentUserAdmin && isAbsent && player.removedForUnpaidMatchDate && player.removedForUnpaidMatchDate === match?.date && (
+                      <span className="text-[10px] font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded">
+                        Retirado (18h)
                       </span>
                     )}
                   </div>

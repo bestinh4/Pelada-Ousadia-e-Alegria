@@ -41,6 +41,9 @@ export interface Player {
   fineAmount?: number;
   fineReason?: string;
   lastParticipatedAt?: string;
+  removedForUnpaidAt?: string | null;
+  removedForUnpaidMatchDate?: string | null;
+  removedForUnpaidReason?: string | null;
 }
 
 export interface PaymentReceipt {
